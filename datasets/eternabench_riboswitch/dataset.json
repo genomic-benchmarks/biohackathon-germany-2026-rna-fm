@@ -1,0 +1,21 @@
+{
+  "dataset_name": "eternabench_riboswitch",
+  "major_version": "v1",
+  "task_description": "Predict the published natural-log activation ratio of a designed riboswitch from its full RNA sequence, evaluated on held-out experimental libraries",
+  "dataset_doi": "https://doi.org/10.1038/s41592-022-01605-0",
+  "species": "synthetic",
+  "molecular_level": "RNA",
+  "task_type": "Regression",
+  "task_category": "RNA function prediction",
+  "seq_col": ["sequence"],
+  "label_col": "label",
+  "label_categories": null,
+  "splits": ["train", "val", "test"],
+  "core_set": false,
+  "licence": {
+    "name": null,
+    "url": "https://github.com/eternagame/EternaBench/blob/3f68978c357f1158d681df59ee7a9d5b9bd2a4f2/LICENSE",
+    "redistribution": "unknown",
+    "note": "The pinned EternaBench repository includes code and data and carries an MIT license (Copyright 2021 Stanford). Separate licensing of the underlying Andreasson et al. and Wu et al. riboswitch measurements has not been confirmed. This contribution supplies a recipe that downloads upstream; it does not assert permission to redistribute derived data or relicense measurements as CC BY. Retain unknown until those terms are clarified."
+  }
+}

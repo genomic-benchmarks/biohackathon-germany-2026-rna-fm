@@ -1,0 +1,9 @@
+[
+  {
+    "file": "EternaBench_Riboswitch_Filtered_23May2022.json.zip",
+    "url": "https://raw.githubusercontent.com/eternagame/EternaBench/3f68978c357f1158d681df59ee7a9d5b9bd2a4f2/data/EternaBench_Riboswitch_Filtered_23May2022.json.zip",
+    "sha256": "51eb636fd2172e47ce08d594ff8dd2c5e67187242258a6b3777a35684d3b3a53",
+    "accessed": "2026-10-29",
+    "note": "Filtered riboswitch table dated 23 May 2022, pinned to EternaBench commit 3f68978c357f1158d681df59ee7a9d5b9bd2a4f2. The ZIP contains one JSON member also named .json.zip under an upstream absolute path. Read it directly with pandas; no filesystem extraction or authentication is needed."
+  }
+]
