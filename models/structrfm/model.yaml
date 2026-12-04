@@ -1,0 +1,34 @@
+# The facts about the model that code reads. The README explains them, and
+# schemas/model.schema.json gives the fields.
+
+# The variants that the adapter accepts in ADAPTER_VARIANT. `default` follows
+# the model authors' recommendation. Any other variant gets a lowercase name,
+# and its description says what it changes and why. The README describes each
+# variant under "Embeddings".
+variants:
+  default:
+    description: >-
+      Last transformer layer (12 of 12, 768 dimensions), from the Hugging Face weights heqin-zhu/structRFM.
+      Context 512 nt. The Hugging Face tokenizer does not add special tokens, so the adapter writes
+      "[CLS]" + sequence + "[SEP]" as text, as in pretraining (514 tokens).
+      Sequence level: the [CLS] vector of last_hidden_state, which the authors use for sequence classification
+      (paper Methods 4.6); pooler_output is not used. Only sequences up to 512 nt.
+      Nucleotide level: One embedding per nucleotide for sequences up to 512 nt.
+  mean:
+    description: >-
+      Same layer, context and special tokens as default. Sequence level: the mean of the nucleotide
+      vectors without [CLS], [SEP] and padding. The authors use this pooling for sequence-level
+      regression (paper Methods 4.6). Nucleotide level: Not supported.
+
+# What the weights saw before this project used them.
+training_data:
+  # The corpora that the weights were pretrained on, with the version that the
+  # authors used.
+  corpora:
+    - name: RNAcentral (active sequences up to 512 nt, 21,477,078 sequences)
+      version: "24.0 (released 25 June 2024)"
+      url: https://ftp.ebi.ac.uk/pub/databases/RNAcentral/releases/24.0/
+  # The pretrained weights saw only RNAcentral. The fine-tuned checkpoints,
+  # which this adapter does not use, saw SpliceAI, bpRNA-1m, RNAStrAlign, nRC,
+  # IRES and GENCODE lncRNA.
+  datasets: []
