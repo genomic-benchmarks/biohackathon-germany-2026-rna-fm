@@ -19,10 +19,17 @@ shRNA lets those transcripts survive, and PSI moves: up when the included
 isoform was degraded, down when the skipped one was. Of the 151 constructs
 whose change the paper calls significant, 95 have a predicted premature stop
 codon. To predict the change, a model has to find the reading frame through
-the exon in the reporter context, tell whether including the exon (68–97 nt,
-so its length decides whether the frame downstream is kept) puts a stop codon
-far enough upstream of the last exon junction to trigger NMD, and how strongly
-the exon is included to begin with, since a change needs something to change.
+the exon in the reporter context, tell whether including the exon puts a stop
+codon far enough upstream of the last exon junction to trigger NMD, and how
+strongly the exon is included to begin with, since a change needs something to
+change. The exon's length alone doesn't decide it. Only 22 of the 110 exons
+have a length that is a multiple of three (from their coordinates). The
+constructs whose exon length isn't one, so that including the exon shifts the
+frame downstream (1,684 of 2,163, counting the 20 indels that change it),
+change no more than the rest: median +3.8 against +4.4 points, and on the test
+split Spearman −0.01 with the label and AUROC 0.51 for the ≥ 10-point class.
+So a frame rule is no shortcut here: whatever marks a construct for NMD has to
+be read from more than the exon's length.
 
 ## Source
 
@@ -53,7 +60,9 @@ and at least 20 nt of downstream intron, from GRCh37/hg19, 161–166 nt long
 variant applied for the variant constructs. `Final Sequence`, which adds the
 constant reporter flanks and the barcode, is not used: each variant has three
 barcodes and each reference four, which would make one construct three or four
-near-identical rows. The barcodes of a construct share one `Sequence`.
+near-identical rows. The barcodes of a construct share one `Sequence`, so the
+library's 7,490 barcode rows collapse to 2,389 constructs, of which the
+knockdown tables hold 2,163.
 
 One row per construct that has a value in all six replicates: 2,163 rows,
 2,053 variants and 110 references (`Control_Original`, the exon as in the
@@ -92,6 +101,13 @@ most constructs move a little upward. 507 constructs change by at least 10
 points, 485 of them upward; 99 by at least 20, 96 upward; 22 fall by 10 or
 more. Depth: the median construct has 243 control reads, the 5th percentile
 55, the minimum 7.
+
+The issue's figures (median +3.8, 577 constructs changing by at least 10
+points and 161 by at least 20) are exactly those of replicate 1 alone (UPF1
+replicate 1 minus scrambled replicate 1). Replicates 2 and 3 give 717 and
+702 changes of at least 10 points, and 247 and 210 of at least 20. Averaging
+the three, as the label does, removes much of that spread, which is why the
+label has fewer large changes (507 and 99).
 
 ## Splits
 
