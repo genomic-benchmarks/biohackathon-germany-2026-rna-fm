@@ -152,6 +152,25 @@ the test constructs: GC content alone (lower GC, higher PSI) reaches Spearman
 0.21 (0.26 on the variants), and construct type alone (mutated < reference =
 variant < consensus) reaches 0.40.
 
+The replicates bound what any model can reach. The upstream table gives each
+HepG2 replicate's PSI (`H1`, `H2`, `H3`). On the test split they agree at
+Spearman 0.97 for PSI (Pearson 0.99), but only at 0.66 for ΔPSI (Pearson
+0.89), because most variants barely move inclusion. By the Spearman–Brown
+formula for the mean of three replicates, the label's noise caps the
+correlation that a predictor can be expected to reach at above 0.99 for PSI,
+and at about 0.92 (Spearman) or 0.98 (Pearson) for ΔPSI.
+
+Reading a probe score here: with 44 training and 9 validation exons, a probe
+learns from few independent examples, and its choice of regularisation is
+unstable. In the first run of `diagnostics.residual` on this dataset (#85),
+choosing alpha on the validation split gave the k-mer control a test Spearman
+of −0.06 and structRFM 0.22. Choosing it by 5-fold cross-validation on train,
+with whole exons held out, gave 0.23 and 0.09: the two rules rank the two
+models the opposite way. Read a probe score here next to its curve over the
+alpha grid, and hold out whole exons (`exon`) in cross-validation. A bootstrap
+over constructs gives too narrow an interval, because the constructs of an
+exon are not independent and the test split holds 60 exons.
+
 ## Known confounders
 
 - **Exon identity.** The PSI of a variant correlates with its exon's reference
