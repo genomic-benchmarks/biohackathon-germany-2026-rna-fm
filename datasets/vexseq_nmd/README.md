@@ -34,10 +34,12 @@ the exon is included to begin with, since a change needs something to change.
     UPF1 shRNA knockdown (GSM3098258–GSM3098260), three biological replicates
     each, with per-construct inclusion, exclusion and other read counts and
     PSI.
-  - Sequences: `preprocess_data/68_97_final_sequences_fixed.tsv` in the
-    authors' repository https://github.com/scottiadamson/Vex-seq, pinned to
-    commit `36d9c4a6` (head of `master`, last pushed 2019-04-22). The same
-    table is Table S1 of the article.
+  - Sequences: `preprocess_data/68_97_final_sequences_fixed.tsv` from the
+    authors' release v1.1 of https://github.com/scottiadamson/Vex-seq (tag
+    `v1.1`, commit `31d1ae27`, 2018-06-05; archived as Zenodo
+    https://doi.org/10.5281/zenodo.1283388), byte-identical at the head of
+    `master` (`36d9c4a6`, 2019-04-22) and the same file as in `vexseq_psi`.
+    The same table is Table S1 of the article.
 - Processing level: L2 curated. The counts and PSI are published per
   replicate; the recipe computes the label (the difference of the replicate
   means), joins the sequences and applies the chromosome split.
@@ -122,6 +124,28 @@ score separates the constructs that change by at least 10 points (507 of
 as the positive class. Report the variants alone as well as all constructs,
 and score the references as a sanity check: a model that reads the reading
 frame should rank the 110 references by their change too.
+
+The replicates bound what any model can reach, and here the bound is low.
+Taking each replicate's change on its own (UPF1 replicate minus scrambled
+replicate of the same number), two replicates' changes agree over the test
+constructs at only Spearman 0.27 on average (Pearson 0.24). From the spread of the three
+replicates within each condition, which needs no pairing, about half of the
+label's variance on the test split is replicate noise (reliability 0.47). So
+the correlation that a predictor can be expected to reach is capped at about
+0.7 (Pearson 0.68–0.70 by the two estimates, Spearman about 0.72 by the
+Spearman–Brown formula). A score near 0.7 is close to the ceiling, not a
+middling one.
+
+Reading a probe score here: with 43 training and 9 validation exons, a probe
+learns from few independent examples, and its choice of regularisation is
+unstable. On `vexseq_psi`, whose exons and split these are, the first run of
+`diagnostics.residual` ranked the k-mer control and structRFM the opposite
+way depending on whether alpha was chosen on the validation split or by
+cross-validation on train with whole exons held out (#85). Read a probe score
+here next to its curve over the alpha grid, and hold out whole exons (`exon`)
+in cross-validation. A bootstrap over constructs gives too narrow an
+interval, because the constructs of an exon are not independent and the test
+split holds 58 exons.
 
 ## Known confounders
 

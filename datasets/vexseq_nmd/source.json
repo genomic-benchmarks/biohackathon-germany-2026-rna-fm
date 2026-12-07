@@ -1,10 +1,10 @@
 [
   {
     "file": "68_97_final_sequences_fixed.tsv",
-    "url": "https://raw.githubusercontent.com/scottiadamson/Vex-seq/36d9c4a6e5e74def46b3cada69d3166f08c54bd5/preprocess_data/68_97_final_sequences_fixed.tsv",
+    "url": "https://raw.githubusercontent.com/scottiadamson/Vex-seq/31d1ae27fd0dcb681ff37fcb362dc418e0dc181f/preprocess_data/68_97_final_sequences_fixed.tsv",
     "sha256": "1eec399464a1ed35ec745033df8164d6f9011f328b8cee0b5a1074777bd87d2f",
     "accessed": "2026-12-07",
-    "note": "The library table of the authors' repository (github.com/scottiadamson/Vex-seq), pinned to the commit at the head of master on the access date (last pushed 2019-04-22). One row per barcode; the recipe collapses the barcodes of a construct. The same table is Table S1 of the article."
+    "note": "The library table of the authors' release v1.1 (github.com/scottiadamson/Vex-seq, tag v1.1, commit 31d1ae2, 2018-06-05; archived as Zenodo 10.5281/zenodo.1283388). Byte-identical at v1.0 and at the head of master (36d9c4a, 2019-04-22). One row per barcode; the recipe collapses the barcodes of a construct. The same list is the article's Additional file 1 (Table S1). The same file as in vexseq_psi."
   },
   {
     "file": "GSM3098255_K562_rep1_scrambled_KD_PSI.tsv.gz",
