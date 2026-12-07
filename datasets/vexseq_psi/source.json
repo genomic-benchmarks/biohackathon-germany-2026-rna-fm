@@ -1,0 +1,16 @@
+[
+  {
+    "file": "68_97_final_sequences_fixed.tsv",
+    "url": "https://raw.githubusercontent.com/scottiadamson/Vex-seq/36d9c4a6e5e74def46b3cada69d3166f08c54bd5/preprocess_data/68_97_final_sequences_fixed.tsv",
+    "sha256": "1eec399464a1ed35ec745033df8164d6f9011f328b8cee0b5a1074777bd87d2f",
+    "accessed": "2026-12-07",
+    "note": "The library table of the authors' repository (github.com/scottiadamson/Vex-seq), pinned to the commit at the head of master on the access date (last pushed 2019-04-22). One row per barcode; the recipe collapses the barcodes of a construct. The same table is Table S1 of the article."
+  },
+  {
+    "file": "read_counts_PSI_values.tsv",
+    "url": "https://raw.githubusercontent.com/scottiadamson/Vex-seq/36d9c4a6e5e74def46b3cada69d3166f08c54bd5/processed_files/read_counts_PSI_values.tsv",
+    "sha256": "b2f21f179c5e67be9f530ccb64c7ff36a95631cf3cca3cc0c51259efb6834014",
+    "accessed": "2026-12-07",
+    "note": "Per-replicate inclusion, exclusion and other read counts and PSI for HepG2 (H1-H3) and K562 (K1-K3), with the per-cell-line means, from the same commit. The same values are in GEO GSE113163 (GSM3098249-GSM3098254), one file per replicate."
+  }
+]
