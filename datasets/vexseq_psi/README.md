@@ -4,8 +4,8 @@ Predict the percent spliced in (PSI, 0–100) of an alternative exon construct i
 HepG2 cells from its sequence: 161–166 nt of human genomic sequence holding an
 exon of 68–97 nt with its flanking intron, as assayed in the Vex-seq splicing
 reporter. The single-sequence framing of the Vex-seq data; the variant-pair
-framing (ΔPSI from ref and alt) stays in
-[`_candidates/vex_seq.md`](../_candidates/vex_seq.md).
+framing (ΔPSI from ref and alt), `vexseq_delta_psi` in issue #82, stays a
+candidate in [`_candidates/vex_seq.md`](../_candidates/vex_seq.md).
 
 ## Biological question
 
@@ -140,7 +140,8 @@ Two scores, on the test exons.
   the median over exons of the within-exon Spearman, the strictest version.
   Optionally, the AUROC for telling the variants with |ΔPSI| ≥ 10 (211 of the
   1,098) from the rest, as `vexseq_nmd` (#83) does for its change. This is the
-  quantity of the variant-pair framing, so the two framings compare.
+  measured change of `vexseq_delta_psi`, as issue #82 puts it, so the two
+  framings compare.
 
 For context, not as a baseline for a frozen-embedding probe: on the CAGI5
 test variants, MMSplice, a splicing-specific model and the CAGI5 winner,

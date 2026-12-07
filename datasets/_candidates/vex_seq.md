@@ -1,8 +1,8 @@
-# Vex-seq (variant pairs)
+# Vex-seq variant pairs (`vexseq_delta_psi`)
 
 Predict the change in exon inclusion (ΔPSI) that a human genetic variant causes, from the reference and variant sequence of a short exon with its flanking introns in a splicing reporter.
 
-**Status:** candidate. Regression on ref/alt variant pairs (ΔPSI); it needs a variant-pair representation, so it does not fit the current one-sequence-per-row QC as-is. The single-sequence framing of the same data is built as [`vexseq_psi`](../vexseq_psi/) (PSI per construct in HepG2, with K562 as a second label); the UPF1-knockdown framing (change in PSI when NMD is weakened) is issue #83, `vexseq_nmd`. The `vexseq_psi` README holds the source, input, license and confounder notes that this card used to carry; what follows is what the variant-pair framing still needs.
+**Status:** candidate, to be built as `vexseq_delta_psi` (the name issue #82 gives it). Regression on ref/alt variant pairs (ΔPSI); it needs a variant-pair representation, so it does not fit the current one-sequence-per-row QC as-is. The single-sequence framing of the same data is built as [`vexseq_psi`](../vexseq_psi/) (PSI per construct in HepG2, with K562 as a second label); the UPF1-knockdown framing (change in PSI when NMD is weakened) is issue #83, `vexseq_nmd`. The `vexseq_psi` README holds the source, input, license and confounder notes that this card used to carry; what follows is what the variant-pair framing still needs.
 
 ## Biological question
 Can the model tell how a single nucleotide change (or small indel) in an exon, its splice sites or up to ~50 nt of intron shifts spliceosome recognition of an alternative exon? To solve it, a model has to know splice-site strength (5'SS/3'SS, branch point, polypyrimidine tract), exonic and intronic splicing enhancers and silencers (ESE/ESS, ISE/ISS), and how an effect depends on the exon's baseline inclusion.
@@ -32,7 +32,7 @@ Regression, on a ref/alt pair: predict ΔPSI from (ref, alt). This is the recomm
 
 ## Splits
 - Upstream CAGI5 split, by chromosome (checked in the mirrored files): train 957 variants on chr1–8 (52 exons), test 1,098 variants on chr9–22 and chrX (58 exons); the two sets share no exons. The CAGI page gives the counts as 958 and 1,099, probably counting the header line. The authors' `delta_PSI_values.tsv` holds exactly these 2,055 variants (957 on chr1–8, 1,098 on chr9–22 and X): the variants whose exon has a reference construct. The MMSplice paper (https://pmc.ncbi.nlm.nih.gov/articles/PMC6396468/) says "the remaining 1054 variants" were held out, but its exonic and intronic counts (572 + 526) give 1,098, it scores "all 1098 variants of the test set", and 1,098 minus its 44 indels is 1,054: 1,054 is probably the SNV count (our inference; the paper doesn't say).
-- `vexseq_psi` uses this split with chr6 held out of train as validation; a variant-pair dataset should reuse it, so that the two framings compare.
+- `vexseq_psi` uses this split with chr6 held out of train as validation; `vexseq_delta_psi` should reuse it, so that the two framings compare.
 
 ## Metric
 - Pearson and Spearman correlation of predicted vs measured ΔPSI. The CAGI5 assessment also used RMSD and a 3-class (up/neutral/down) call from SD thresholds (https://pmc.ncbi.nlm.nih.gov/articles/PMC6744318/).
@@ -43,7 +43,7 @@ Regression, on a ref/alt pair: predict ΔPSI from (ref, alt). This is the recomm
 - **Baseline inclusion of the reference exon.** ΔPSI is bounded by [−refPSI, 100 − refPSI]. In the training set, |ΔPSI| correlates with `HepG2_ref_psi` at Spearman −0.23 (our computation), and highly included exons can only go down. A per-exon baseline (the exon's mean ΔPSI, or refPSI) may explain much of the variance.
 - **Variant position class.** Variants in the canonical GT/AG dinucleotides have large, predictable effects, and position relative to the splice sites (`Vex-seq_positions.tsv`) is a strong shortcut. Stratify evaluation into exonic, splice-site and intronic variants.
 - **Indels vs SNVs.** 91 indels among the 2,062 variants with counts, 44 in the CAGI test set per MMSplice. Length change alone may be predictive.
-- **Controls.** The consensus/mutated splice-site controls have no ΔPSI and must stay out of a variant-pair dataset.
+- **Controls.** The consensus/mutated splice-site controls have no ΔPSI and must stay out of `vexseq_delta_psi`.
 - The sequence-level confounders (exon identity, GC, depth, library design) are in [`vexseq_psi/README.md`](../vexseq_psi/README.md#known-confounders).
 
 ## License
