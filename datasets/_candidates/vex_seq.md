@@ -31,7 +31,7 @@ Regression, on a ref/alt pair: predict ΔPSI from (ref, alt). This is the recomm
   - a grouping key (exon ID) for group-aware splitting and duplicate checks (`vexseq_psi` carries `exon`)
 
 ## Splits
-- Upstream CAGI5 split, by chromosome (checked in the mirrored files): train 957 variants on chr1–8 (52 exons), test 1,098 variants on chr9–22 and chrX (58 exons); the two sets share no exons. The CAGI page gives the counts as 958 and 1,099, probably counting the header line. The MMSplice paper (https://pmc.ncbi.nlm.nih.gov/articles/PMC6396468/) says 1,054 test variants in one place and 1,098 elsewhere. TODO: check which rows it dropped.
+- Upstream CAGI5 split, by chromosome (checked in the mirrored files): train 957 variants on chr1–8 (52 exons), test 1,098 variants on chr9–22 and chrX (58 exons); the two sets share no exons. The CAGI page gives the counts as 958 and 1,099, probably counting the header line. The authors' `delta_PSI_values.tsv` holds exactly these 2,055 variants (957 on chr1–8, 1,098 on chr9–22 and X): the variants whose exon has a reference construct. The MMSplice paper (https://pmc.ncbi.nlm.nih.gov/articles/PMC6396468/) says "the remaining 1054 variants" were held out, but its exonic and intronic counts (572 + 526) give 1,098, it scores "all 1098 variants of the test set", and 1,098 minus its 44 indels is 1,054: 1,054 is probably the SNV count (our inference; the paper doesn't say).
 - `vexseq_psi` uses this split with chr6 held out of train as validation; a variant-pair dataset should reuse it, so that the two framings compare.
 
 ## Metric
