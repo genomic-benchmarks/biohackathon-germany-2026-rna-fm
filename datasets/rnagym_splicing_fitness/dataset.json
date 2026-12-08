@@ -1,0 +1,24 @@
+{
+  "dataset_name": "rnagym_splicing_fitness",
+  "major_version": "v1",
+  "task_description": "Predict how substitutions in a human exon change how well the exon is spliced, from the variant's exon sequence (63 or 51 nt), in the two splicing assays of RNAGym's fitness benchmark. Scored per assay, without training.",
+  "dataset_doi": "https://doi.org/10.1101/2025.06.16.660049",
+  "species": "Homo sapiens",
+  "molecular_level": "RNA",
+  "task_type": "Regression",
+  "task_category": "RNA Fitness Prediction",
+  "seq_col": ["sequence"],
+  "label_col": "DMS_score",
+  "label_categories": null,
+  "splits": ["test"],
+  "positive_label": null,
+  "scoring_splits": ["test"],
+  "scoring_metric": "Spearman correlation",
+  "core_set": false,
+  "licence": {
+    "name": "CC BY 4.0",
+    "url": "https://huggingface.co/datasets/Marks-lab/RNAgym",
+    "redistribution": "permitted",
+    "note": "RNAGym's Hugging Face dataset page, which holds the same assays under fitness_prediction/, states 'License: cc-by-4.0'. Issue #75 reports that the RNAGym preprint (https://doi.org/10.1101/2025.06.16.660049) lists both assays under CC BY 4.0. Julien et al. 2016 (https://doi.org/10.1038/ncomms11558) is itself published under CC BY 4.0 (read on its PubMed Central page). For Ke et al. 2018 (https://doi.org/10.1101/gr.219683.116, Genome Research, '(c) 2018 Ke et al.; Published by Cold Spring Harbor Laboratory Press'), the article's own licence could not be read here, so its CC BY 4.0 status rests on RNAGym's statement. The RNAGym code repository, which holds the assay table, is MIT. Read on 2026-12-08."
+  }
+}
