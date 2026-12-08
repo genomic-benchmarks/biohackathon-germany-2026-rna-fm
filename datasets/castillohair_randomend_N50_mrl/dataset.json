@@ -1,0 +1,24 @@
+{
+  "dataset_name": "castillohair_randomend_N50_mrl",
+  "major_version": "v1",
+  "task_description": "Prediction of mean ribosome load (MRL) of an eGFP reporter mRNA from its 50-nucleotide randomised 5' UTR sequence.",
+  "dataset_doi": "https://doi.org/10.1038/s41467-024-49508-2",
+  "species": "Homo sapiens",
+  "molecular_level": "RNA",
+  "task_type": "Regression",
+  "task_category": "MRL Prediction",
+  "seq_col": ["sequence"],
+  "label_col": "label",
+  "label_categories": null,
+  "positive_label": null,
+  "splits": ["train", "val", "test"],
+  "scoring_splits": ["test"],
+  "scoring_metric": "Pearson correlation",
+  "core_set": false,
+  "licence": {
+    "name": "CC BY 4.0",
+    "url": "https://doi.org/10.1038/s41467-024-49508-2",
+    "redistribution": "permitted",
+    "note": "The dataset is deposited on GEO (GSE232927) and the publication is shared under CC BY 4.0, which permits redistribution with attribution. GEO itself states no separate licence for the data."
+  }
+}
