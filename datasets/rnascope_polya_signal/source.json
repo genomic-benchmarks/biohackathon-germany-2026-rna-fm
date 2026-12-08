@@ -1,0 +1,9 @@
+[
+  {
+    "file": "Polyadenylation-Signal.json",
+    "url": "https://kaggle.com/datasets/b0aeeed2f6b3dfd43c1ab33b58467a466308d056b6868d861ad00e1074ce384d",
+    "sha256": "cdd0d6d50f90d2bda88bb3a1aa2901b9fb1ca8f960033f29bbdfc630e45499aa",
+    "accessed": "2026-12-08",
+    "note": "Needs a free Kaggle account, so the build cannot download it. Download the dataset from the URL, extract Polyadenylation-Signal.json, and place it in data/raw/rnascope_polya_signal/. The build checks the SHA-256 before use."
+  }
+]
