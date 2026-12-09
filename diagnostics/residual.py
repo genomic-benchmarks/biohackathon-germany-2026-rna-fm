@@ -1,93 +1,79 @@
-"""Residual signal, as diagnostics/README.md says. Run it from the repository
-root, after shared.embed has embedded the dataset:
+"""Compare a label probe on embeddings, sequence features, and both together."""
 
-    uv run python -m diagnostics.residual <model> <collection> <dataset>
+import numpy as np
+import pandas as pd
 
-It fits the label probe on the cached embeddings, and writes results.tsv and
-run.json to results/residual/<model>/<variant>/<collection>/<dataset>/ under
-the data root. A new run replaces the folder; a run that crashes leaves the
-old one. It drops the rows without a label, and says how many.
-
-Not yet: the QC-feature baseline, and so score_joint, gain and gain_joint. It
-writes only the embedding's score.
-"""
-
-import argparse
-import json
-import shutil
-import sys
-import tempfile
-from pathlib import Path
-
-from shared.cache import load_embeddings
-from shared.data import data_root, get_dataset_info
-from shared.embed import git, now
-from shared.probe import LABEL_KINDS, probe, result_rows, write_results
-from shared.split_hash import split_hash
-
-DIAGNOSTIC = "residual"
+from diagnostics.common import arguments, identity, labelled, load, probe_inputs, run_probe, save
+from shared.probe import LABEL_KINDS, difference, result_rows
+from shared.qc_features import feature_names, qc_features
 
 
-def results_dir(model, variant, collection, dataset):
-    """The folder of one run's results under the data root."""
-    return data_root() / "results" / DIAGNOSTIC / model / variant / collection / dataset
+def evaluate(bundle):
+    """All three predictors share exactly the same ordered labelled rows."""
+    bundle = labelled(bundle)
+    tables, vectors, info = bundle["tables"], bundle["vectors"], bundle["info"]
+    features = qc_features(tables, info["seq_col"])
+    matrices = {"embedding": vectors,
+                "qc_features": features,
+                "joint": {s: np.hstack([vectors[s], features[s]]) for s in tables}}
+    kind = LABEL_KINDS[info["task_type"]]
+    results = {name: run_probe(kind, probe_inputs(bundle, x), **bundle.get("probe_options", {}))
+               for name, x in matrices.items()}
+    bundle["provenance"]["probe_warnings"] = {name: r["warnings"] for name, r in results.items()}
+    bundle["provenance"]["probe_fit_status"] = {
+        name: {key: result[key] for key in ("max_iter", "selected_fit_converged")}
+        for name, result in results.items()}
+    return bundle, results, feature_names(tables, info["seq_col"])
+
+
+def rows_for(args, bundle, results):
+    base = identity(args, bundle, "residual")
+    rows = []
+    for name, quantity in (("embedding", "score"), ("qc_features", "score"), ("joint", "score_joint")):
+        columns = {**base, "quantity": quantity}
+        if name == "qc_features":
+            columns.update(model="qc_features", variant="default")
+        rows += result_rows(results[name], **columns)
+    for name, quantity in (("embedding", "gain"), ("joint", "gain_joint")):
+        for metric in results[name]["scores"]:
+            value, lo, hi = difference(results[name], results["qc_features"], metric)
+            rows.append({**base, "quantity": quantity, "metric": metric, "value": value,
+                         "ci_low": lo, "ci_high": hi, "n_train": results[name]["n_train"],
+                         "n_test": results[name]["n_test"]})
+    return rows
+
+
+def predictions(bundle, results):
+    table = bundle["tables"]["test"][["id", bundle["info"]["label_col"]]].copy()
+    for name, result in results.items():
+        pred = result["prediction"]
+        if pred.ndim == 1:
+            table[name] = pred
+        else:
+            for i in range(pred.shape[1]):
+                table[f"{name}:class_{i}"] = pred[:, i]
+    return table
 
 
 def label_probe(model, variant, collection, dataset):
-    """Probes the dataset's label on the cached embeddings. Returns the rows of
-    results.tsv."""
-    info = get_dataset_info(collection, dataset)
-    if not {"train", "test"} <= set(info["splits"]):
-        sys.exit(f"{collection} {dataset} has no train or no test split")
-    tables, splits = {}, {}
-    for split in ("train", "val", "test"):
-        if split in info["splits"]:
-            tables[split], embeddings = load_embeddings(model, variant, collection,
-                                                        dataset, split)
-            # A row without a label can't fit or score a probe.
-            labelled = tables[split][info["label_col"]].notna().to_numpy()
-            if not labelled.all():
-                print(f"dropped {(~labelled).sum()} rows without a label: "
-                      f"{collection} {dataset} {split}")
-            splits[split] = (embeddings[labelled],
-                             tables[split][info["label_col"]].to_numpy()[labelled])
-    result = probe(LABEL_KINDS[info["task_type"]], splits["train"], splits.get("val"),
-                   splits["test"])
-    return result_rows(
-        result, diagnostic=DIAGNOSTIC, collection=collection, dataset=dataset,
-        split_hash=split_hash(tables["test"], info["seq_col"]), model=model,
-        variant=variant, target="label", quantity="score")
+    """Compatibility entry point, now returning all residual comparisons."""
+    from argparse import Namespace
+    args = Namespace(model=model, variant=variant, collection=collection, dataset=dataset,
+                     demo_root=None, checkpoint=None, layer=None, task=None, max_rows=None)
+    bundle, results, _ = evaluate(load(args))
+    return rows_for(args, bundle, results)
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="Residual signal: the label probe on one model's embeddings.")
-    parser.add_argument("model", help="the adapter's folder in models/")
-    parser.add_argument("collection")
-    parser.add_argument("dataset")
-    parser.add_argument("--variant", default="default")
+    parser = arguments(__doc__)
     args = parser.parse_args()
-
-    started = now()
-    rows = label_probe(args.model, args.variant, args.collection, args.dataset)
-    run = {"diagnostic": DIAGNOSTIC, "model": args.model, "variant": args.variant,
-           "collection": args.collection, "dataset": args.dataset,
-           "commit": git("rev-parse", "HEAD"),
-           "uncommitted_changes": bool(git("status", "--porcelain")),
-           "started": started, "ended": now()}
-
-    folder = results_dir(args.model, args.variant, args.collection, args.dataset)
-    folder.parent.mkdir(parents=True, exist_ok=True)
-    # The results become the folder only once they are complete.
-    with tempfile.TemporaryDirectory(prefix=f".{args.dataset}.", dir=folder.parent) as work:
-        out = Path(work) / "out"
-        out.mkdir()
-        (out / "run.json").write_text(json.dumps(run, indent=2) + "\n")
-        write_results(out / "results.tsv", rows)
-        if folder.exists():
-            shutil.rmtree(folder)
-        out.rename(folder)
-    print(f"wrote {folder / 'results.tsv'}")
+    bundle, results, names = evaluate(load(args))
+    classes = None
+    if bundle["info"]["task_type"] != "Regression":
+        classes = np.unique(bundle["tables"]["train"][bundle["info"]["label_col"]]).tolist()
+    save(args, bundle, "residual", rows_for(args, bundle, results),
+         extra={"baseline_features": names, "prediction_classes": classes},
+         artifacts={"predictions.tsv": predictions(bundle, results)})
 
 
 if __name__ == "__main__":
