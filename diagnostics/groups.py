@@ -119,9 +119,18 @@ def group_scores(bundle, results, column, min_size=20):
     return pd.DataFrame(out)
 
 
+def slot(args):
+    """The part of the results folder that tells group runs apart: the column,
+    and the held-out group if there is one."""
+    if args.all_held_out:
+        return f"{args.group}-all_held_out"
+    return args.group if args.held_out is None else f"{args.group}-held_out-{args.held_out}"
+
+
 def main():
     parser = arguments(__doc__)
-    parser.add_argument("--group", required=True, help="metadata column, e.g. library")
+    parser.add_argument("--group", help="metadata column, e.g. library; default: the "
+                        "dataset's group_col, if dataset.json declares one")
     parser.add_argument("--held-out", help="group value excluded from train and validation")
     parser.add_argument("--all-held-out", action="store_true", help="repeat for every group, sequentially")
     parser.add_argument("--min-size", type=int, default=20)
@@ -131,6 +140,9 @@ def main():
     if args.held_out is not None and args.all_held_out:
         parser.error("choose --held-out or --all-held-out")
     bundle = labelled(load(args))
+    args.group = args.group or bundle["info"].get("group_col")
+    if args.group is None:
+        parser.error("--group is required: the dataset declares no group_col")
     if any(args.group not in table for table in bundle["tables"].values()):
         raise ValueError(f"metadata has no group column {args.group}")
     # Retain original split membership before any pooled held-out experiment.
@@ -160,7 +172,7 @@ def main():
              "baseline_features": names, "mode": "held_out" if args.held_out is not None else "subgroup",
              "prediction_classes": None if bundle["info"]["task_type"] == "Regression" else
                   np.unique(bundle["tables"]["train"][bundle["info"]["label_col"]]).tolist()},
-             artifacts=artifacts)
+             artifacts=artifacts, slot=slot(args))
 
 
 def all_groups(args, original):
@@ -197,7 +209,8 @@ def all_groups(args, original):
         if plot_groups(table, metric, image):
             artifacts["groups.png"] = image
         save(args, original, "groups", scalar, extra={"mode": "all_held_out",
-             "experiments": experiments, "group_column": args.group}, artifacts=artifacts)
+             "experiments": experiments, "group_column": args.group}, artifacts=artifacts,
+             slot=slot(args))
 
 
 if __name__ == "__main__":

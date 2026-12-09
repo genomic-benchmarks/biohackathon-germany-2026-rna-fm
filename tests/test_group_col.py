@@ -37,14 +37,19 @@ def clustered(n_groups, size, seed, noise=.5):
     return x, y, groups
 
 
+def sequence(number):
+    """A sequence that no other number gives."""
+    return "".join("ACGU"[number // 4 ** place % 4] for place in range(8)) + "A" * (number % 5)
+
+
 def bundle(group_col="exon"):
     tables, vectors = {}, {}
     for seed, (split, n_groups) in enumerate((("train", 30), ("val", 10), ("test", 12))):
         x, y, groups = clustered(n_groups, 8, seed)
         tables[split] = pd.DataFrame({"id": [f"{split}:{i}" for i in range(len(y))],
-                                      "sequence": ["ACGU" * (i % 5 + 2) for i in range(len(y))],
+                                      "sequence": [sequence(1000 * seed + i) for i in range(len(y))],
                                       "label": y, "exon": groups,
-                                      "library": [str(i % 2) for i in range(len(y))]})
+                                      "library": [str(i % 3) for i in range(len(y))]})
         vectors[split] = x
     info = {"seq_col": ["sequence"], "label_col": "label", "task_type": "Regression"}
     if group_col:
@@ -267,6 +272,43 @@ class DiagnosticsTests(unittest.TestCase):
         by_exon = paired_group_gains(table, "library", "continuous", min_size=5, unit_column="exon")
         np.testing.assert_allclose(by_row.value, by_exon.value)
         self.assertFalse(np.allclose(by_row.ci_low, by_exon.ci_low))
+
+
+class ResultsFolderTests(unittest.TestCase):
+    def run_groups(self, root, *options):
+        from diagnostics import groups
+        loaded = {**bundle(), "probe_options": {}}
+        with patch.dict(os.environ, {"HACKATHON_DATA": str(root)}), \
+                patch("diagnostics.groups.load", lambda args: loaded), \
+                patch("shared.probe.RESAMPLES", 50), \
+                patch("sys.argv", ["groups", "m", "c", "d", "--min-size", "5", *options]):
+            groups.main()
+        return sorted(p.parent.relative_to(root / "results").as_posix()
+                      for p in (root / "results").glob("*/*/*/*/*/run.json"))
+
+    def test_group_runs_do_not_replace_each_other(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            self.run_groups(root, "--group", "library")
+            # Without --group: the dataset's group_col.
+            self.run_groups(root)
+            folders = self.run_groups(root, "--group", "library", "--held-out", "1")
+            self.assertEqual(folders, ["groups-exon/m/default/c/d",
+                                       "groups-library-held_out-1/m/default/c/d",
+                                       "groups-library/m/default/c/d"])
+            run = json.loads((root / "results" / folders[0] / "run.json").read_text())
+            self.assertEqual((run["diagnostic"], run["group_column"]), ("groups", "exon"))
+            # The report still finds them: the folder depth is unchanged.
+            from shared.report import join_results
+            join_results([root / "results" / f / "results.tsv" for f in folders], root / "all.tsv")
+
+    def test_group_is_required_without_group_col(self):
+        from diagnostics import groups
+        loaded = {**bundle(group_col=None), "probe_options": {}}
+        with patch("diagnostics.groups.load", lambda args: loaded), \
+                patch("sys.argv", ["groups", "m", "c", "d"]), \
+                patch("sys.stderr"), self.assertRaises(SystemExit):
+            groups.main()
 
 
 if __name__ == "__main__":

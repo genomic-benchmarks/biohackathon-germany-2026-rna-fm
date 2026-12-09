@@ -11,6 +11,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 import tempfile
@@ -302,8 +303,14 @@ def run_probe(kind, inputs, groups=None, **options):
     return result
 
 
-def save(args, bundle, diagnostic, rows, extra=None, artifacts=None):
-    """Compute first, write to a temporary directory, then replace the old run."""
+def save(args, bundle, diagnostic, rows, extra=None, artifacts=None, slot=None):
+    """Compute first, write to a temporary directory, then replace the old run.
+
+    slot names what else tells this run from others of the same diagnostic,
+    model and dataset, such as the column a group analysis ran on. Without
+    --out, the run goes to results/<diagnostic>-<slot>/..., so that it doesn't
+    replace a run with another slot.
+    """
     from shared.probe import write_results
     if args.demo_root and args.out is None:
         raise ValueError("teaching runs require --out to keep them distinct from native cache results")
@@ -311,7 +318,8 @@ def save(args, bundle, diagnostic, rows, extra=None, artifacts=None):
         folder = args.out.resolve()
     else:
         from shared.data import data_root
-        folder = data_root() / "results" / diagnostic / args.model / args.variant / args.collection / args.dataset
+        name = diagnostic if slot is None else f"{diagnostic}-{re.sub(r'[^A-Za-z0-9_.-]', '_', slot)}"
+        folder = data_root() / "results" / name / args.model / args.variant / args.collection / args.dataset
     # Never replace an unrelated folder, a repository, or an input directory.
     if folder.exists() and any(folder.iterdir()):
         record = folder / "run.json"

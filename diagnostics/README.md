@@ -27,7 +27,10 @@ uv run python -m diagnostics.<diagnostic> <model> <collection> <dataset> [--vari
 It writes `results.tsv` and `run.json` (the commit, whether the code had
 uncommitted changes, and when it ran) to
 `results/<diagnostic>/<model>/<variant>/<collection>/<dataset>/` under the data
-root, and replaces what an earlier run wrote there. `python -m shared.report`
+root, and replaces what an earlier run wrote there. `groups` adds its column
+to the first folder (`groups-<column>`, `groups-<column>-held_out-<group>`),
+so that runs on different groups don't replace each other; without `--group`
+it takes the dataset's `group_col`. `python -m shared.report`
 joins all of them into `report/results.tsv`. The sequence commands now include `residual`, `decodability`, `groups`,
 `debiasing`, `leakage`, `describe` and `visualize`. Explicit teaching-data
 commands `structure` and `maps` cover PDB examples. See [DEMO.md](DEMO.md)
