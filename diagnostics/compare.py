@@ -68,7 +68,18 @@ def paired_results(records, metric):
             y = np.array([positions[value] for value in y])
             columns = [f"embedding:class_{i}" for i in range(len(classes))]
             predictions = [left[columns].to_numpy(), right[columns].to_numpy()]
-        value, lo, hi = difference(*[{"kind": kind, "target": y, "prediction": p} for p in predictions], metric)
+        # Runs on a dataset that declares group_col saved each row's group:
+        # the paired resamples then take whole groups, as the runs' own did.
+        column = a["provenance"].get("group_col")
+        if column != b["provenance"].get("group_col"):
+            raise ValueError("paired runs disagree on the dataset's group_col")
+        groups = None
+        if column is not None:
+            groups = left[column].astype(str).to_numpy()
+            if not np.array_equal(groups, right[column].astype(str).to_numpy()):
+                raise ValueError("paired comparison groups differ")
+        value, lo, hi = difference(*[{"kind": kind, "target": y, "prediction": p, "groups": groups}
+                                     for p in predictions], metric)
         results.append({"first": a["model"]+" / "+a["variant"],
                         "second": b["model"]+" / "+b["variant"], "metric": metric,
                         "difference_first_minus_second": value, "ci_low": lo, "ci_high": hi,

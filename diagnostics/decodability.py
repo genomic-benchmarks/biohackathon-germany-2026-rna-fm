@@ -3,7 +3,7 @@
 import numpy as np
 import pandas as pd
 
-from diagnostics.common import arguments, identity, load, probe_inputs, run_probe, save
+from diagnostics.common import arguments, identity, load, probe_inputs, row_groups, run_probe, save
 from diagnostics.features import properties
 from shared.probe import result_rows
 
@@ -56,7 +56,8 @@ def evaluate(args, bundle):
                 set(np.unique(y)) != set(np.unique(ys["train"])) for s, y in ys.items() if s != "train"):
             skipped[target] = "validation or test lacks a training category required by AUROC"
             continue
-        result = run_probe(kind, probe_inputs(bundle, target=ys), **bundle.get("probe_options", {}))
+        result = run_probe(kind, probe_inputs(bundle, target=ys), row_groups(bundle),
+                           **bundle.get("probe_options", {}))
         bundle["provenance"]["probe_warnings"][target] = result["warnings"]
         rows += result_rows(result, **identity(args, bundle, "decodability", target), quantity="score")
     return rows, skipped

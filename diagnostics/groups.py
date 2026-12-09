@@ -91,6 +91,7 @@ def group_scores(bundle, results, column, min_size=20):
         selected = (groups == group).to_numpy()
         for name, result in results.items():
             y, pred = result["target"][selected], result["prediction"][selected]
+            units = None if result.get("groups") is None else result["groups"][selected]
             for metric in METRICS[result["kind"]]:
                 row = {"group": group, "predictor": name, "metric": metric, "n": len(y),
                        "value": np.nan, "ci_low": np.nan, "ci_high": np.nan, "status": "ok"}
@@ -98,6 +99,8 @@ def group_scores(bundle, results, column, min_size=20):
                     row["status"] = "too_few_rows"
                 elif len(np.unique(y)) < 2:
                     row["status"] = "constant_target"
+                elif units is not None and len(np.unique(units)) < 2:
+                    row["status"] = "too_few_groups"
                 elif result["kind"] in ("binary", "multiclass") and len(np.unique(y)) != pred.shape[1]:
                     row["status"] = "missing_class"
                 else:
@@ -105,7 +108,7 @@ def group_scores(bundle, results, column, min_size=20):
                         warnings.simplefilter("ignore", category=RuntimeWarning)
                         value = score(metric, y, pred)
                         if np.isfinite(value):
-                            values = [score(metric, y[idx], pred[idx]) for idx in resamples(result["kind"], y)]
+                            values = [score(metric, y[idx], pred[idx]) for idx in resamples(result["kind"], y, units)]
                             values = [x for x in values if np.isfinite(x)]
                             row.update(value=value)
                             if values:

@@ -21,7 +21,7 @@ def leakage_cost(result, keep, metric):
     if keep.sum() < 2 or len(np.unique(target[keep])) < needed:
         raise ValueError("unflagged test subset has too few targets/classes for evaluation")
     whole, clean, gaps = [], [], []
-    for selected in resamples(kind, target):
+    for selected in resamples(kind, target, result.get("groups")):
         unflagged = selected[keep[selected]]
         if len(unflagged) < 2 or len(np.unique(target[unflagged])) < needed:
             continue
