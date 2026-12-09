@@ -18,8 +18,9 @@ from shared.data import ROOT
 
 DATASET = "planted_gc"
 MODEL = "kmer"
-# The k-mer control's AUROC for the label, from the dataset's README.
-EXPECTED_AUROC = 0.93
+# The label's AUROC from the dataset's README: the k-mer control's, and the
+# QC-feature baseline's, which the residual diagnostic fits alongside.
+EXPECTED_AUROC = {MODEL: 0.93, "qc_features": 0.84}
 TOLERANCE = 0.02
 
 
@@ -38,10 +39,15 @@ def main():
         with open(report, newline="") as handle:
             rows = list(csv.DictReader(handle, delimiter="\t"))
 
-    auroc = float(next(row["value"] for row in rows if row["metric"] == "auroc"))
-    if abs(auroc - EXPECTED_AUROC) > TOLERANCE:
-        sys.exit(f"smoke test failed: the AUROC is {auroc:.3f}, not {EXPECTED_AUROC}")
-    print(f"smoke test passed: AUROC {auroc:.3f}")
+    aurocs = {}
+    for model, expected in EXPECTED_AUROC.items():
+        aurocs[model] = float(next(row["value"] for row in rows if row["model"] == model
+                                   and row["quantity"] == "score" and row["metric"] == "auroc"))
+        if abs(aurocs[model] - expected) > TOLERANCE:
+            sys.exit(f"smoke test failed: the {model} AUROC is {aurocs[model]:.3f}, "
+                     f"not {expected}")
+    print("smoke test passed: AUROC "
+          + ", ".join(f"{model} {auroc:.3f}" for model, auroc in aurocs.items()))
 
 
 if __name__ == "__main__":
