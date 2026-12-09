@@ -11,6 +11,7 @@ Code that more than one part of the repository uses:
 | `embed.py` | The embedding runner: `python -m shared.embed <model> <collection> <dataset>` |
 | `cache.py` | The [embedding cache](#embedding-cache): `load_embeddings` gives a diagnostic the rows of a split and their embeddings |
 | `probe.py` | The probe protocol of [`diagnostics/PROBE.md`](../diagnostics/PROBE.md), and `results.tsv` |
+| `qc_features.py` | The QC-feature baseline of [`diagnostics/README.md`](../diagnostics/README.md#residual-signal): length, nucleotide and dinucleotide frequencies, as gb-qc compares them |
 | `report.py` | The report: `python -m shared.report` joins the diagnostics' `results.tsv` files into one |
 | `smoke_test.py` | The end-to-end smoke test: `planted_gc` and the k-mer control, from the recipe to the report, each stage as its command |
 
@@ -67,3 +68,12 @@ same time. To list the cache, find its `run.json` files.
 - **Levels**: `sequence` by default, and `nucleotide` only for a dataset with
   nucleotide-level labels. Those embeddings are large: about 90 GB for one
   model on RiboNN's human transcripts.
+
+## Native nucleotide reader
+
+`cache.load_nucleotide_embeddings` returns dataset rows, a float16 nucleotide
+matrix and int64 offsets, with existing adapter/split validity checks plus
+ID/length/dtype/finite-value checks. Select seq_col explicitly for multiple
+sequence columns. Optional max_bytes limits allocation before reading the
+matrix. Both NumPy memory orders are supported. Label interpretation remains
+in the task layer; teaching data are not fabricated native cache entries.
