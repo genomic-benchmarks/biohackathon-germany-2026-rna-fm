@@ -1,0 +1,35 @@
+{
+  "dataset_name": "rnascope_ncrna_category",
+  "major_version": "v1",
+  "task_description": "Assign a short non-coding RNA sequence to one of 13 categories (for example tRNA, 5S rRNA, miRNA, riboswitch, ribozyme, Y RNA).",
+  "dataset_doi": "https://doi.org/10.1109/TCBB.2021.3131136",
+  "species": "Multiple species (Rfam sequences from many organisms)",
+  "molecular_level": "RNA",
+  "task_type": "Multi-class classification",
+  "task_category": "RNA Family Classification",
+  "seq_col": ["sequence"],
+  "label_col": "label",
+  "label_categories": {
+    "0": "5S rRNA",
+    "1": "CD-box snoRNA",
+    "2": "riboswitch",
+    "3": "HACA-box snoRNA",
+    "4": "tRNA",
+    "5": "miRNA",
+    "6": "leader",
+    "7": "5.8S rRNA",
+    "8": "group II intron",
+    "9": "group I intron",
+    "10": "Y RNA",
+    "11": "ribozyme",
+    "12": "Y RNA-like"
+  },
+  "splits": ["train", "val", "test"],
+  "core_set": false,
+  "licence": {
+    "name": "CC BY-NC-SA 4.0",
+    "url": "https://kaggle.com/datasets/b0aeeed2f6b3dfd43c1ab33b58467a466308d056b6868d861ad00e1074ce384d",
+    "redistribution": "unknown",
+    "note": "Kaggle release page states CC BY-NC-SA 4.0 (set by the RNA-Scope authors). The RNA-Scope paper states none. The sequences come from Rfam via NCYPred (Lima et al. 2023, IEEE/ACM TCBB 20(1):557-565). Rfam is released under CC0. The NCYPred GitHub repository (diegodslima/NCYPred) carries a GPL-3.0 licence and its README states no terms for the dataset folders (checked 2026-12-09). Recipe only, no data redistributed."
+  }
+}
