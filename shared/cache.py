@@ -12,6 +12,7 @@ import json
 import zipfile
 
 import numpy as np
+import yaml
 
 from shared.data import ROOT, data_root, get_dataset_info, load_dataset
 from shared.split_hash import split_hash
@@ -20,10 +21,35 @@ from shared.split_hash import split_hash
 ADAPTER_FILES = ("adapter.py", "pyproject.toml", "uv.lock")
 
 
-def entry_path(model, variant, level, collection, dataset, major_version, split, seq_col):
-    """The folder of one cache entry."""
-    return (data_root() / "cache" / model / variant / level / collection / dataset
+def entry_path(model, variant, level, layer, collection, dataset, major_version, split, seq_col):
+    """The folder of one cache entry. layer is as resolve_layer returns it:
+    a layer number, or None for a model without layers."""
+    layer_folder = "layer_none" if layer is None else f"layer_{layer}"
+    return (data_root() / "cache" / model / variant / level / layer_folder / collection / dataset
             / major_version / split / seq_col)
+
+
+def resolve_layer(model, variant, layer):
+    """The layer number for ADAPTER_LAYERS=layer: -1 is the last layer, -2 the
+    one before it, and so on. None is for a model without layers."""
+    requested = layer
+    card = yaml.safe_load((ROOT / "models" / model / "model.yaml").read_text())
+    variants = card["variants"]
+    if variant not in variants:
+        raise ValueError(f"{model} has no variant {variant}")
+    num_layers = variants[variant].get("num_layers")
+
+    if num_layers is None:
+        # a model without layers: only the default makes sense
+        if layer != -1:
+            raise ValueError(f"{model} has no layers, so layer {layer} doesn't exist")
+        return None
+
+    if layer < 0:
+        layer = num_layers + 1 + layer  # count from the end: layers 0 (input embeddings) to num_layers
+    if not 0 <= layer <= num_layers:
+        raise ValueError(f"Layer {requested} doesn't exist: {model} has layers 0 to {num_layers}")
+    return layer
 
 
 def adapter_hash(model):
@@ -51,17 +77,20 @@ def check_entry(path, current):
     return None
 
 
-def load_embeddings(model, variant, collection, dataset, split):
+def load_embeddings(model, variant, collection, dataset, split, layer=-1):
     """The rows of a split, as load_dataset returns them, and their cached
     sequence-level embeddings: one row per row of the split, with the
-    embeddings of the sequence columns side by side, in seq_col order."""
+    embeddings of the sequence columns side by side, in seq_col order.
+    layer is as in ADAPTER_LAYERS: -1 is the last layer, -2 the one before it."""
+    
+    resolved = resolve_layer(model, variant, layer)
     info = get_dataset_info(collection, dataset)
     rows = load_dataset(collection, dataset, split)
     current = {"split_hash": split_hash(rows, info["seq_col"]),
                "adapter_hash": adapter_hash(model)}
     parts = []
     for seq_col in info["seq_col"]:
-        path = entry_path(model, variant, "sequence", collection, dataset,
+        path = entry_path(model, variant, "sequence", resolved, collection, dataset,
                           info["major_version"], split, seq_col)
         reason = check_entry(path, current)
         if reason:
@@ -73,14 +102,14 @@ def load_embeddings(model, variant, collection, dataset, split):
     return rows, np.hstack(parts)
 
 
-def load_nucleotide_embeddings(model, variant, collection, dataset, split, *, seq_col=None, max_bytes=None):
+def load_nucleotide_embeddings(model, variant, collection, dataset, split, *, layer=-1, seq_col=None, max_bytes=None):
     """Return (dataset rows, float16 nucleotide vectors, int64 offsets).
 
-One sequence column is selected explicitly for multi-sequence datasets. This
-preserves adapter/split validity checks and native dtypes. Labels remain in
-the returned dataset rows; their interpretation belongs to the task. NPZ
-arrays load into RAM; max_bytes can refuse an oversized array before loading.
-"""
+    One sequence column is selected explicitly for multi-sequence datasets. This
+    preserves adapter/split validity checks and native dtypes. Labels remain in
+    the returned dataset rows; their interpretation belongs to the task. NPZ
+    arrays load into RAM; max_bytes can refuse an oversized array before loading.
+    layer is as in ADAPTER_LAYERS: -1 is the last layer, -2 the one before it."""
     info = get_dataset_info(collection, dataset)
     columns = info["seq_col"]
     columns = [columns] if isinstance(columns, str) else list(columns)
@@ -90,11 +119,12 @@ arrays load into RAM; max_bytes can refuse an oversized array before loading.
         seq_col = columns[0]
     if seq_col not in columns:
         raise ValueError(f"unknown sequence column {seq_col}")
+    resolved = resolve_layer(model, variant, layer)
     rows = load_dataset(collection, dataset, split)
     if rows.id.isna().any() or rows.id.duplicated().any():
         raise ValueError("native nucleotide IDs must be unique and present")
     current = {"split_hash": split_hash(rows, columns), "adapter_hash": adapter_hash(model)}
-    path = entry_path(model, variant, "nucleotide", collection, dataset,
+    path = entry_path(model, variant, "nucleotide", resolved, collection, dataset,
                       info["major_version"], split, seq_col)
     reason = check_entry(path, current)
     if reason:

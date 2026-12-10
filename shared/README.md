@@ -28,11 +28,11 @@ importable.
 
 The embedding runner writes the cache, and the diagnostics read only the cache.
 One entry is one adapter run: one split, one sequence column, one model, one
-variant and one level. Each entry is a folder under the data root (see
+variant, one level and one layer. Each entry is a folder under the data root (see
 [`datasets/README.md`](../datasets/README.md#where-the-data-goes)):
 
 ```
-cache/<model>/<variant>/<level>/<collection>/<dataset>/<major_version>/<split>/<seq_col>/
+cache/<model>/<variant>/<level>/<layer>/<collection>/<dataset>/<major_version>/<split>/<seq_col>/
     embeddings.npz   the adapter's output, as the contract in models/README.md gives it
     run.json         the runner's record of the run
 ```
@@ -42,8 +42,8 @@ as one folder, for example the ones precomputed for a large model.
 
 `run.json` holds:
 
-- the eight parts of the path, under the names above: `model`, `variant`,
-  `level`, `collection`, `dataset`, `major_version`, `split` and `seq_col`
+- the nine parts of the path, under the names above: `model`, `variant`,
+  `level`, `layer`, `collection`, `dataset`, `major_version`, `split` and `seq_col`
 - `split_hash`: the split's, computed with [`split_hash.py`](split_hash.py)
   from the split that `load_dataset` returns
 - `adapter_hash`: SHA-256 over the adapter's `adapter.py`, `pyproject.toml` and
@@ -52,6 +52,11 @@ as one folder, for example the ones precomputed for a large model.
 - `commit`: the repository commit, and `uncommitted_changes`: whether the
   working tree had uncommitted changes
 - `device`, and `started` and `ended`: when the run started and ended, in UTC
+
+`<layer>` is `layer_<n>`, where n is the layer that the runner's `--layer` (as
+in `ADAPTER_LAYERS`, default -1) resolves to with `num_layers` from the
+model's `model.yaml`. So -1 and 12 are the same entry, `layer_12`, for a
+model with 12 layers. A model without layers has `layer_none`.
 
 There is no central manifest, because parallel runs would write to it at the
 same time. To list the cache, find its `run.json` files.

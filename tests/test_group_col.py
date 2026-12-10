@@ -274,7 +274,10 @@ class DiagnosticsTests(unittest.TestCase):
         self.assertFalse(np.allclose(by_row.ci_low, by_exon.ci_low))
 
 
-class ResultsFolderTests(unittest.TestCase):
+class GroupDefaultTests(unittest.TestCase):
+    """--group defaults to the dataset's group_col. The results folder itself
+    is main's: run_folder_name() already gives each --group its own folder."""
+
     def run_groups(self, root, *options):
         from diagnostics import groups
         loaded = {**bundle(), "probe_options": {}}
@@ -283,24 +286,20 @@ class ResultsFolderTests(unittest.TestCase):
                 patch("shared.probe.RESAMPLES", 50), \
                 patch("sys.argv", ["groups", "m", "c", "d", "--min-size", "5", *options]):
             groups.main()
-        return sorted(p.parent.relative_to(root / "results").as_posix()
-                      for p in (root / "results").glob("*/*/*/*/*/run.json"))
+        return sorted({p.parent.parent.name
+                       for p in (root / "results").glob("groups/*/*/*/*/*/run.json")})
 
-    def test_group_runs_do_not_replace_each_other(self):
+    def test_without_group_the_declared_column_is_used(self):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
             self.run_groups(root, "--group", "library")
-            # Without --group: the dataset's group_col.
-            self.run_groups(root)
-            folders = self.run_groups(root, "--group", "library", "--held-out", "1")
-            self.assertEqual(folders, ["groups-exon/m/default/c/d",
-                                       "groups-library-held_out-1/m/default/c/d",
-                                       "groups-library/m/default/c/d"])
-            run = json.loads((root / "results" / folders[0] / "run.json").read_text())
+            experiments = self.run_groups(root)  # no --group: group_col, i.e. exon
+            # min_size=5 is a run option too, so main's run_folder_name adds it.
+            self.assertEqual(experiments, ["d+group=exon,min_size=5",
+                                           "d+group=library,min_size=5"])
+            folder = next((root / "results").glob("groups/*/*/*/d+group=exon,*/2*"))
+            run = json.loads((folder / "run.json").read_text())
             self.assertEqual((run["diagnostic"], run["group_column"]), ("groups", "exon"))
-            # The report still finds them: the folder depth is unchanged.
-            from shared.report import join_results
-            join_results([root / "results" / f / "results.tsv" for f in folders], root / "all.tsv")
 
     def test_group_is_required_without_group_col(self):
         from diagnostics import groups

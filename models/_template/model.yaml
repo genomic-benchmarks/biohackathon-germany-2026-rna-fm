@@ -8,7 +8,10 @@
 variants:
   default:
     description: <the layer, how token vectors are pooled, and what happens to a sequence longer than the context>
-
+    # The number of transformer blocks (layer 0 = input embeddings, so
+    # ADAPTER_LAYERS=-1 means this layer). Leave it out for models without layers.
+    num_layers: <number of blocks>
+    
 # What the weights saw before this project used them.
 training_data:
   # The corpora that the weights were pretrained on, with the version that the

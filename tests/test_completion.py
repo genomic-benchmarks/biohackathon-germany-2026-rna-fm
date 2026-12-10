@@ -23,7 +23,7 @@ from diagnostics.tuning import validation_curves
 from shared import cache
 from shared.probe import ALPHAS
 from shared.split_hash import split_hash
-from test_diagnostics import bundle
+from tests.test_diagnostics import bundle
 
 
 class CompletionTests(unittest.TestCase):
@@ -110,7 +110,7 @@ class CompletionTests(unittest.TestCase):
             self.assertEqual(set(result["tables"]), {"train", "val"})
 
     def test_orthrus_alias_rejects_documented_suspect_layer(self):
-        args = Namespace(model="orthrus_4track", checkpoint="x", layer="body_3", task="Regression")
+        args = Namespace(model="orthrus_4track", checkpoint="orthrus-4-track@1326c689", layer="body_3", task="Regression")
         with self.assertRaisesRegex(ValueError, "suspect Orthrus"):
             _demo(args)
 
@@ -162,6 +162,7 @@ class CompletionTests(unittest.TestCase):
         with patch.object(cache, "get_dataset_info", return_value={"seq_col": ["sequence"], "major_version": "v1"}), \
              patch.object(cache, "load_dataset", return_value=rows), \
              patch.object(cache, "adapter_hash", return_value="fixture"), \
+             patch.object(cache, "resolve_layer", return_value=12), \
              patch.object(cache, "entry_path", return_value=directory):
             return cache.load_nucleotide_embeddings("m", "v", "c", "d", "train", **kwargs)
 

@@ -16,7 +16,12 @@
         "additionalProperties": false,
         "required": ["description"],
         "properties": {
-          "description": {"type": "string", "minLength": 1}
+          "description": {"type": "string", "minLength": 1},
+          "num_layers": {
+            "description": "The number of transformer blocks of this variant. Layer 0 is the input embeddings, layers 1 to num_layers are the blocks, so ADAPTER_LAYERS=-1 means layer num_layers. Leave it out for models without layers (e.g. k-mer baselines).",
+            "type": "integer",
+            "minimum": 1
+          }
         }
       }
     },

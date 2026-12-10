@@ -15,6 +15,7 @@ variants:
       vectors. Nucleotide level: one vector per nucleotide. Context: 1022 nt
       (1024 positions incl. `[CLS]` and `[EOS]`); longer sequences stop the adapter
       with an error.
+    num_layers: 12
 
 # What the weights saw before this project used them.
 training_data:
