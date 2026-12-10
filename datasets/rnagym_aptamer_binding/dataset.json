@@ -1,0 +1,25 @@
+{
+  "dataset_name": "rnagym_aptamer_binding",
+  "major_version": "v1",
+  "task_description": "Predict in vitro RNA aptamer binding affinity (DMS_score) toward target proteins from RNA sequence.",
+  "dataset_doi": "https://doi.org/10.1101/2025.06.16.660049",
+  "species": "synthetic",
+  "molecular_level": "RNA",
+  "task_type": "Regression",
+  "task_category": "RNA Aptamer Binding Affinity Prediction",
+  "seq_col": [
+    "sequence"
+  ],
+  "label_col": "DMS_score",
+  "label_categories": null,
+  "splits": [
+    "test"
+  ],
+  "core_set": false,
+  "licence": {
+    "name": "CC BY 4.0",
+    "url": "https://huggingface.co/datasets/Marks-lab/RNAgym",
+    "redistribution": "permitted",
+    "note": "Both Tome_2014_GFP_aptamer and Tome_2014_NELFE_aptamer are listed under CC BY 4.0 in RNAGym (Hugging Face dataset card states CC BY 4.0)."
+  }
+}
