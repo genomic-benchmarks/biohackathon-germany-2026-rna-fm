@@ -1,0 +1,24 @@
+{
+  "dataset_name": "rnagym_trna_fitness",
+  "major_version": "v1",
+  "task_description": "Predict the in vivo fitness (DMS_score) of yeast tRNA sequence variants across three deep mutational scanning assays.",
+  "dataset_doi": "https://doi.org/10.1101/2025.06.16.660049",
+  "species": "Saccharomyces cerevisiae",
+  "molecular_level": "RNA",
+  "task_type": "Regression",
+  "task_category": "RNA Fitness Prediction",
+  "seq_col": ["sequence"],
+  "label_col": "DMS_score",
+  "label_categories": null,
+  "splits": ["test"],
+  "positive_label": null,
+  "scoring_splits": ["test"],
+  "scoring_metric": "Spearman correlation",
+  "core_set": false,
+  "licence": {
+    "name": "CC BY 4.0",
+    "url": "https://huggingface.co/datasets/Marks-lab/RNAgym",
+    "redistribution": "permitted",
+    "note": "The RNAGym Hugging Face dataset page states CC BY 4.0, and the RNAGym preprint (https://doi.org/10.1101/2025.06.16.660049) lists all three yeast tRNA assays (Domingo_2018_tRNA, Guy_2014_tRNA, Li_2016_tRNA) under CC BY 4.0. CC BY 4.0 permits redistribution with attribution to the original assay publications."
+  }
+}
