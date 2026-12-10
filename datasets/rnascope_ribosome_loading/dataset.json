@@ -1,0 +1,32 @@
+{
+    "dataset_name": "rnascope_ribosome_loading",
+    "task_description": "Predict the mean ribosome load (MRL) of a 50-nt 5' UTR from its sequence, as measured by polysome profiling in HepG2 cells.",
+    "dataset_doi": "https://doi.org/10.1038/s41467-024-49508-2",
+    "species": "Homo sapiens",
+    "task_type": "Regression",
+    "seq_col": [
+        "sequence"
+    ],
+    "label_col": "label",
+    "label_categories": null,
+    "splits": [
+        "train",
+        "val",
+        "test"
+    ],
+    "major_version": "v1",
+    "task_category": "Translation Efficiency Prediction",
+    "molecular_level": "RNA",
+    "positive_label": null,
+    "scoring_splits": [
+        "test"
+    ],
+    "scoring_metric": "R-squared",
+    "core_set": false,
+    "licence": {
+        "name": "CC BY-NC-SA 4.0",
+        "url": "https://kaggle.com/datasets/b0aeeed2f6b3dfd43c1ab33b58467a466308d056b6868d861ad00e1074ce384d",
+        "redistribution": "unknown",
+        "note": "Kaggle release page states CC BY-NC-SA 4.0 (set by the RNA-Scope authors). The RNA-Scope paper states none. The paper takes the data from the HepG2 polysome profiling of Castillo-Hair et al. (Nat Commun 15:5284, 2024), deposited in GEO as GSE232927; no licence for these data was found in the paper or on the GEO record. The article itself is CC BY 4.0, and the Zenodo record linked from it is CC BY 4.0 but holds the authors' code only. Recipe only, no data redistributed."
+    }
+}
