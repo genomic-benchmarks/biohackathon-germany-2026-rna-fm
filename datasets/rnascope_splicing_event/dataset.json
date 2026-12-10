@@ -1,0 +1,26 @@
+{
+  "dataset_name": "rnascope_splicing_event",
+  "major_version": "v1",
+  "task_description": "Classify the type of alternative splicing event (alternative 3' site, exon skipping, intron retention, alternative 5' site) from an RNA sequence made of two flanking segments and an event-specific middle segment.",
+  "dataset_doi": "https://doi.org/10.1016/j.isci.2022.105345",
+  "species": "Homo sapiens|Arabidopsis thaliana|Oryza sativa",
+  "molecular_level": "RNA",
+  "task_type": "Multi-class classification",
+  "task_category": "RNA Processing Prediction",
+  "seq_col": ["sequence"],
+  "label_col": "label",
+  "label_categories": {
+    "0": "A3 (alternative 3' splice site)",
+    "1": "SE (exon skipping)",
+    "2": "RI (intron retention)",
+    "3": "A5 (alternative 5' splice site)"
+  },
+  "splits": ["train", "val", "test"],
+  "core_set": false,
+  "licence": {
+    "name": "CC BY-NC-SA 4.0",
+    "url": "https://kaggle.com/datasets/b0aeeed2f6b3dfd43c1ab33b58467a466308d056b6868d861ad00e1074ce384d",
+    "redistribution": "unknown",
+    "note": "Kaggle release page states CC BY-NC-SA 4.0 (set by the RNA-Scope authors). The original DeepASmRNA data has no stated licence: its GitHub repo (CMB-BNU/DeepASmRNA) has none and its download page states none (checked 2026-12-08). The RNA-Scope paper states none. Recipe only, no data redistributed."
+  }
+}

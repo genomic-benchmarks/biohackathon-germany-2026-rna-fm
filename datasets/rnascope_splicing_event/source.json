@@ -1,0 +1,9 @@
+[
+  {
+    "file": "Splicing-Event.json",
+    "url": "https://kaggle.com/datasets/b0aeeed2f6b3dfd43c1ab33b58467a466308d056b6868d861ad00e1074ce384d",
+    "sha256": "4d064e79a23fd9f1568670468128cf5b0301c93d15a083c927b321da4ba5e970",
+    "accessed": "2026-12-07",
+    "note": "Needs a free Kaggle account, so the build cannot download it. Download the dataset from the URL, extract Splicing-Event.json, and place it in data/raw/rnascope_splicing_event/. The build checks the SHA-256 before use."
+  }
+]
