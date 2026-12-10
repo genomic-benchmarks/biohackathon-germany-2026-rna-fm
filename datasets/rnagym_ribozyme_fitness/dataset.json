@@ -1,0 +1,25 @@
+{
+  "dataset_name": "rnagym_ribozyme_fitness",
+  "major_version": "v1",
+  "task_description": "Predict ribozyme variant functional activity (DMS_score) from its RNA sequence.",
+  "dataset_doi": "https://doi.org/10.1101/2025.06.16.660049",
+  "species": "Homo sapiens|Escherichia coli|Schistosoma mansoni|Vigna radiata|Rattus norvegicus|Enterobacteria phage T4|Neurospora crassa",
+  "molecular_level": "RNA",
+  "task_type": "Regression",
+  "task_category": "RNA Fitness Prediction",
+  "seq_col": [
+    "sequence"
+  ],
+  "label_col": "DMS_score",
+  "label_categories": null,
+  "splits": [
+    "test"
+  ],
+  "core_set": false,
+  "licence": {
+    "name": "CC BY 4.0",
+    "url": "https://huggingface.co/datasets/Marks-lab/RNAgym",
+    "redistribution": "permitted",
+    "note": "Hugging Face dataset card for Marks-lab/RNAgym states CC BY 4.0; Kobori_2018_ribozyme is excluded because the issue notes it falls under ACS AuthorChoice rather than CC BY 4.0, and Roberts_2023_cepeb3_ribozyme is excluded to deduplicate identical sequences shared with Beck_2022_ribozyme."
+  }
+}
