@@ -1,0 +1,24 @@
+{
+  "dataset_name": "rnascope_polya_signal",
+  "major_version": "v1",
+  "task_description": "Classify whether a 206-nt RNA sequence, centred on a candidate six-nucleotide poly(A) motif, carries a true polyadenylation signal or a decoy.",
+  "dataset_doi": "https://doi.org/10.1093/bioinformatics/bty991",
+  "species": "Homo sapiens|Mus musculus|Mus spretus",
+  "molecular_level": "RNA",
+  "task_type": "Binary classification",
+  "task_category": "RNA Processing Prediction",
+  "seq_col": ["sequence"],
+  "label_col": "label",
+  "label_categories": {
+    "0": "decoy sequence (no functional polyadenylation signal)",
+    "1": "true polyadenylation signal"
+  },
+  "splits": ["train", "val", "test"],
+  "core_set": false,
+  "licence": {
+    "name": "CC BY-NC-SA 4.0",
+    "url": "https://kaggle.com/datasets/b0aeeed2f6b3dfd43c1ab33b58467a466308d056b6868d861ad00e1074ce384d",
+    "redistribution": "unknown",
+    "note": "Kaggle release page states CC BY-NC-SA 4.0 (set by the RNA-Scope authors). The RNA-Scope paper states none. The data come from DeeReCT-PolyA (Xia et al. 2019, Bioinformatics 35(14):2371), which repackages Omni-PolyA human data (Magana-Mora et al. 2017, BMC Genomics 18:620), the Dragon polyA human data (Kalkatawi et al. 2012, Bioinformatics) and mouse data built from poly(A) sites of Xiao et al. 2016 (Mol Syst Biol 12, MSB167375; sequencing data at ENA PRJEB15336). The Omni-PolyA article applies the Creative Commons CC0 1.0 waiver to the data made available in it; the Xiao et al. article is CC BY 4.0. the Dragon polyA article is CC BY-NC 3.0. No licence was found for the DeeReCT-PolyA repository (likesum/DeeReCT-PolyA), whose README states no terms, or for its processed mouse files. Recipe only, no data redistributed."
+  }
+}
