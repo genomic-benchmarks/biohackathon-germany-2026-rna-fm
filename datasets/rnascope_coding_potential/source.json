@@ -1,0 +1,9 @@
+[
+  {
+    "file": "Coding-Potential.json",
+    "url": "https://kaggle.com/datasets/b0aeeed2f6b3dfd43c1ab33b58467a466308d056b6868d861ad00e1074ce384d",
+    "sha256": "5c955421fa1495bb6c9b081baa5650a2618a3a9da744e19034a26a2aecb4b51f",
+    "accessed": "2026-12-08",
+    "note": "Needs a free Kaggle account, so the build cannot download it. Download the dataset from the URL, extract Coding-Potential.json, and place it in data/raw/rnascope_coding_potential/. The build checks the SHA-256 before use."
+  }
+]

@@ -1,0 +1,24 @@
+{
+  "dataset_name": "rnascope_coding_potential",
+  "major_version": "v1",
+  "task_description": "Classify an RNA transcript as protein-coding (mRNA) or non-coding (ncRNA) from its sequence.",
+  "dataset_doi": "https://doi.org/10.1093/nar/gkz087",
+  "species": "Homo sapiens|Mus musculus|Danio rerio|Drosophila melanogaster|Saccharomyces cerevisiae",
+  "molecular_level": "RNA",
+  "task_type": "Binary classification",
+  "task_category": "RNA / Transcript Classification",
+  "seq_col": ["sequence"],
+  "label_col": "label",
+  "label_categories": {
+    "0": "non-coding RNA (ncRNA)",
+    "1": "protein-coding RNA (mRNA)"
+  },
+  "splits": ["train", "val", "test", "test_sorf"],
+  "core_set": false,
+  "licence": {
+    "name": "CC BY-NC-SA 4.0",
+    "url": "https://kaggle.com/datasets/b0aeeed2f6b3dfd43c1ab33b58467a466308d056b6868d861ad00e1074ce384d",
+    "redistribution": "unknown",
+    "note": "Kaggle release page states CC BY-NC-SA 4.0 (set by the RNA-Scope authors; read 2026-12-08). The RNA-Scope paper states no licence. The original data come from CPPred (Tong and Liu, NAR 2019), whose article is CC BY-NC 4.0 and which states no separate licence for the data; CPPred took the sequences from NCBI RefSeq and Ensembl release 90. Recipe only, no data redistributed."
+  }
+}
