@@ -1,0 +1,16 @@
+[
+  {
+    "file": "fitness_processed_assays.zip",
+    "url": "https://marks.hms.harvard.edu/rnagym/fitness_prediction/fitness_processed_assays.zip",
+    "sha256": "56a91b52bfd9537abb4b5e8f5f9bbb663fd712e95e404e26338e4aa3090e2279",
+    "accessed": "2026-12-08",
+    "note": "RNAGym's processed fitness assays (22 MB, 70 CSV files under assays/, file dates 2025-11-16). The URL carries no version, so the SHA-256 is what pins it; it is the same file as in rnagym_trna_fitness. The recipe reads assays/Julien_2016_mRNA.csv and assays/Ke_2017_mRNA.csv. The same data is on Hugging Face, https://huggingface.co/datasets/Marks-lab/RNAgym."
+  },
+  {
+    "file": "reference_sheet_final.csv",
+    "url": "https://raw.githubusercontent.com/MarksLab-DasLab/RNAGym/2238970b6dd9b4325790cfc8906c821bebf4e40c/fitness/reference_sheet_final.csv",
+    "sha256": "87584bb37fd104273c070af112b2e36dcdeddafc3c1abeced20c224094c5ad68",
+    "accessed": "2026-12-08",
+    "note": "RNAGym's assay table (github.com/MarksLab-DasLab/RNAGym), pinned to the commit at the head of main on the access date. The recipe reads each assay's wild-type sequence from RAW_CONSTRUCT_SEQ."
+  }
+]
