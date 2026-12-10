@@ -1,0 +1,9 @@
+[
+  {
+    "file": "ncRNA-Category-Classification.json",
+    "url": "https://kaggle.com/datasets/b0aeeed2f6b3dfd43c1ab33b58467a466308d056b6868d861ad00e1074ce384d",
+    "sha256": "cd5937fcbf75c7eea7e462bbfc5e12c3871689738846cc219ef1e8f68ac10110",
+    "accessed": "2026-12-09",
+    "note": "Needs a free Kaggle account, so the build cannot download it. Download the dataset from the URL, extract ncRNA-Category-Classification.json, and place it in data/raw/rnascope_ncrna_category/. The build checks the SHA-256 before use."
+  }
+]
