@@ -323,6 +323,7 @@ RUN_OPTIONS = {
     "max_rows": None, "max_iter": 1000, "alphas": None, "colours": None,
     "max_points": 3000, "seed": 0, "sample_seed": 0, "neighbors": 15,
     "min_dist": .1, "pca_only": False, "colour_limit": [],
+    "sae": "birna_bert_sae_layer11", "splits": None, "active_threshold": 0.0, "top_k": 10,
 }
 
 

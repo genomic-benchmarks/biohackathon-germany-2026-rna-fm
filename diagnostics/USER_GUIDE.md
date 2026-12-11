@@ -42,11 +42,12 @@ inexpensive k-mer or local-window features, with no learned model weights.
 17. [Run and compare structural controls](#17-run-and-compare-structural-controls)
 18. [Hold out RNA families in ArchiveII](#18-hold-out-rna-families-in-archiveii)
 19. [Run the native nucleotide workflow](#19-run-the-native-nucleotide-workflow)
-20. [Inspect regularization using validation data only](#20-inspect-regularization-using-validation-data-only)
-21. [Read, combine and preserve outputs](#21-read-combine-and-preserve-outputs)
-22. [Choose another dataset or representation](#22-choose-another-dataset-or-representation)
-23. [Troubleshooting](#23-troubleshooting)
-24. [Suggested routes through the manual](#24-suggested-routes-through-the-manual)
+20. [Encode BiRNA-BERT tokens with a sparse autoencoder](#20-encode-birna-bert-tokens-with-a-sparse-autoencoder)
+21. [Inspect regularization using validation data only](#21-inspect-regularization-using-validation-data-only)
+22. [Read, combine and preserve outputs](#22-read-combine-and-preserve-outputs)
+23. [Choose another dataset or representation](#23-choose-another-dataset-or-representation)
+24. [Troubleshooting](#24-troubleshooting)
+25. [Suggested routes through the manual](#25-suggested-routes-through-the-manual)
 
 ## 1. Terms and input routes
 
@@ -687,7 +688,7 @@ controls/
 ```
 
 Each of these folders holds one folder per run, named after its start time,
-and `latest`, which points at the newest run (section 21.5). Running the suite
+and `latest`, which points at the newest run (section 22.5). Running the suite
 again adds new runs; it never replaces the earlier ones.
 
 `--with-controls` adds the untrained twin from the checkpoint folder
@@ -1449,7 +1450,158 @@ test nucleotides, targets, label columns or class codes. A few PDB sequences
 contain `X`; the structRFM adapter reads any letter outside A, C, G, U/T and N
 as N, so every nucleotide keeps its position.
 
-## 20. Inspect regularization using validation data only
+## 20. Encode BiRNA-BERT tokens with a sparse autoencoder
+
+`birna_bert_sae` runs a sparse autoencoder (SAE), trained on BiRNA-BERT's
+token embeddings, over any registered dataset. It writes each RNA's SAE feature
+activations per token, per sequence, and a per-sequence summary. It reads the
+native nucleotide cache (section 19), not teaching files. The SAE's
+architecture and training are based on the implementation of SPIRAL
+(<https://doi.org/10.64898/2026.08.11.744228>), with changes of our own.
+
+**Only `birna_bert`, variant `default` (BPE).** The SAE was trained on the
+last transformer layer of BiRNA-BERT (`buetnlpbio/birna-bert`, layer 12 of 12,
+`layer_index: 11` in the training configuration) with byte-pair encoding (BPE) tokens. On any
+other model, layer or tokenization its features mean nothing, so the command
+stops for any other model or variant (including `nuc`), and for an SAE whose
+recorded model, tokenization or layer differs from the cache's.
+
+### 20.1 Run it
+
+```bash
+export HACKATHON_DATA="$native_root"
+uv run python -m diagnostics.birna_bert_sae birna_bert <collection> <dataset> --embed --device cuda
+```
+
+`--embed` first runs `shared.embed birna_bert <collection> <dataset> --level
+nucleotide`: the pretrained model, through its adapter in its own environment,
+caches one vector per nucleotide. It skips cache entries that are up to date.
+BiRNA-BERT needs a GPU for anything but small datasets; on a cluster, run the
+command as a GPU job, or fill the cache in a GPU job first and run
+`birna_bert_sae` anywhere:
+
+```bash
+uv run python -m shared.embed birna_bert <collection> <dataset> --level nucleotide --device cuda
+uv run python -m diagnostics.birna_bert_sae birna_bert <collection> <dataset>
+```
+
+The SAE itself runs on the CPU in NumPy, a few thousand tokens at a time
+(`--chunk-tokens`). The synthetic `planted_gc` (3,000 RNAs of about 200
+nucleotides) took about 6 minutes on CPU with `--embed`, and 80 seconds from
+the cache.
+
+| Option | Default | What it does |
+|---|---|---|
+| `--sae` | `birna_bert_sae_layer11` | The SAE: a published one (section 20.2), or a folder (or its name under `sae/birna_bert/` in the data root) |
+| `--embed`, `--device` | off, `cpu` | Fill the nucleotide cache first, on this device |
+| `--split` | every split | Encode only this split; repeatable |
+| `--seq-col` | the only one | The sequence column, for a dataset with several |
+| `--active-threshold` | `0` | An activation above this counts as active (L0, `frac_active`, top features) |
+| `--top-k` | `10` | Features listed per RNA in `summary.tsv` |
+| `--matrices` | all three | Which RNA x feature matrices to write: `max_act`, `mean_act`, `frac_active` |
+| `--no-token-acts` | off | Don't write the per-token activations |
+| `--max-rows` | all | Development only: a fixed random sample of RNAs per split |
+| `--out` | under `results/` | The experiment folder |
+
+A non-default `--sae`, `--split`, `--active-threshold`, `--top-k`, `--seq-col`
+or `--max-rows` makes a different experiment, with its own folder
+(`<dataset>+<options>/`).
+
+### 20.2 The SAE
+
+The default SAE, `birna_bert_sae_layer11`, is the best checkpoint (by KL
+divergence, epoch 5) of a training run on BiRNA-BERT's layer 12: 6,144
+features, trained on 1 million RNAcentral sequences. It is published on Hugging Face as
+[`julhays/birna-bert-sae`](https://huggingface.co/julhays/birna-bert-sae).
+The first run downloads it into `sae/birna_bert/birna_bert_sae_layer11/` under the
+data root, pinned to one commit and checked against each file's SHA-256
+(`PUBLISHED` in `sae.py`); later runs reuse that copy. A copy with another
+hash is refused: delete the folder to download it again.
+
+An SAE is two files, which `--sae` can also take from a folder of your own:
+
+- `sae.npz`: `W_enc` (768 x features), `b_enc`, `W_dec` (features x 768) and
+  `b_dec`, and, for an SAE trained on standardized activations, `act_mean`
+  and `act_std` (768 each, the standard deviation clamped at 1e-6). NumPy arrays, without pickle.
+- `sae.json`: at least `model` (`buetnlpbio/birna-bert`), `use_bpe` (`true`),
+  `layer` (`12`: the training `layer_index` plus one), `max_seq_length`,
+  `standardize_activations` and `subtract_b_dec`.
+
+Training checkpoints are PyTorch files, which load with `torch.load` (for
+example under `uv run --with torch`); copy their tensors into this format. To publish an SAE,
+upload both files and add it to `PUBLISHED` with its repository, commit and
+hashes.
+
+### 20.3 Read the outputs
+
+| File | What it holds |
+|---|---|
+| `results.tsv` | The SAE's `reconstruction` (metric `fve`) and `sparsity` (metric `l0`) on the test split; `target` is the SAE's name. Both are defined below |
+| `summary.tsv` | One row per RNA: `split`, `id`, `length_nt`, `n_tokens`, `exceeds_sae_context`, `mean_l0` (active features per token), `n_features_used` (active on any token), `fve`, `top_features` and `top_max_acts` (the `--top-k` strongest active features by maximum activation, `;`-separated) |
+| `features_<split>.npz` | Per-sequence activations: `id`, and `max_act`, `mean_act`, `frac_active` (RNAs x features, float16; row i is `id[i]`) |
+| `tokens_<split>.npz` | Per-token activations, as a sparse CSR matrix (tokens x features), and each token's nucleotides |
+| `features.tsv` | One row per split and feature: `frac_sequences_active`, `frac_tokens_active`, `mean_max_act`, `max_act` |
+| `sae.json` | The SAE's description |
+
+`run.json` also records the SAE (with the Hugging Face repository, commit and
+hashes of a published one), each split's token count, the number of RNAs beyond
+the SAE's training context, and the cache entries read.
+
+The numbers are defined as follows. The cache gives every nucleotide of a BPE
+token that token's vector, byte for byte, so a token starts at an RNA's first
+nucleotide and wherever the vector differs from the previous nucleotide's; each
+token is encoded once. For a token vector h, the activations are
+f = ReLU(((h − μ) / σ) W_enc + b_enc), with the training statistics μ and σ,
+and the reconstruction is ĥ = (f W_dec + b_dec) σ + μ. A feature is active above
+`--active-threshold`. `l0` is a token's number of active features, and an RNA's
+`mean_l0` its mean over the RNA's tokens. `fve` is the fraction of variance
+explained within an RNA, 1 − Σ‖h − ĥ‖² / Σ‖h − h̄‖², with h̄ the mean of the
+RNA's token vectors; it is empty for an RNA of one token. In `results.tsv`
+both are means over the test RNAs, with 95% percentile bootstrap intervals over
+RNAs (1,000 resamples, seed 0); `alpha` and `n_train` are empty, and `n_test`
+counts RNAs.
+
+Read one RNA's token activations:
+
+```bash
+uv run python - "$native_root/results/birna_bert_sae/birna_bert/default/<collection>/<dataset>/latest/tokens_test.npz" <<'PY'
+import sys
+import numpy as np
+from scipy.sparse import csr_matrix
+z = np.load(sys.argv[1])
+# float16 on disk; scipy's sparse matrices need float32
+acts = csr_matrix((z["activation"].astype(np.float32), z["feature"], z["indptr"]),
+                  shape=tuple(z["shape"]))  # tokens x features
+i = 0
+tokens = slice(z["token_offset"][i], z["token_offset"][i + 1])
+print("RNA:", z["id"][i], "tokens:", tokens.stop - tokens.start)
+print("Nucleotides of its first tokens, [start, end), 0-based:",
+      list(zip(z["token_start"][tokens].tolist(), z["token_end"][tokens].tolist()))[:5])
+print("Active features on its first token:", acts[tokens.start].nnz)
+PY
+```
+
+### 20.4 Limitations
+
+- **Context.** The SAE's training RNAs were truncated to 510 BPE tokens
+  (`max_seq_length` 512, without `[CLS]` and `[SEP]`); the adapter embeds whole
+  RNAs, since ALiBi has no fixed context. Tokens of longer RNAs see more context
+  than the SAE saw in training; `exceeds_sae_context` marks those RNAs.
+- **Precision.** The nucleotide cache is float16. The SAE was trained on
+  float16 activations on CUDA, so this matches training; a float32 encoding on
+  CPU differs at float16 precision (VALIDATION.md).
+- **Weights revision.** The adapter pins BiRNA-BERT's Hugging Face revision;
+  the SAE's training code loaded the latest. The check in VALIDATION.md gave the same activations,
+  so both resolved to the same weights then; recheck after an upstream update.
+- **Sparsity.** This checkpoint (L1 coefficient 0.001) has about 893 of 6,144
+  features active per token: read its features as a dense, overcomplete basis
+  more than as sparse, separate concepts. Features are descriptive; an active
+  feature is not evidence that a task probe uses it.
+- **Memory.** Each matrix in `features_<split>.npz` holds RNAs x 6,144 float16
+  values (about 12 kB per RNA); the token file about 893 non-zero activations
+  per token. `--matrices` and `--no-token-acts` reduce both.
+
+## 21. Inspect regularization using validation data only
 
 **Question:** is the best validation score near a grid boundary, and how
 sensitive is the choice? This is exploratory protocol checking, not a new
@@ -1488,16 +1640,16 @@ does not itself establish that expanding the grid improves a predictor.
 Agree protocol changes before making final claims; already viewed test data
 do not become a fresh blind evaluation.
 
-## 21. Read, combine and preserve outputs
+## 22. Read, combine and preserve outputs
 
-### 21.1 Files shared by the diagnostics
+### 22.1 Files shared by the diagnostics
 
 Every run writes its files into a new folder of its own, named after its start
 time, inside the folder given with `--out` (or its default under
 `results/`): for example `$results_root/mrl/residual/20261209-181530/`.
 `latest` in the same folder points at the newest run, so
 `$results_root/mrl/residual/latest/results.tsv` always reads the newest
-result. Earlier runs stay as they are (section 21.5).
+result. Earlier runs stay as they are (section 22.5).
 
 Every diagnostic writes `results.tsv` and `run.json`. Commands without scalar
 scores, such as `describe` and `visualize`, may have header-only `results.tsv`;
@@ -1538,7 +1690,7 @@ Useful metric interpretations:
 Our `r2` is not squared Pearson correlation. See DATA_CONTEXT.md before
 comparing with an upstream paper that uses a different definition.
 
-### 21.2 Read the run record
+### 22.2 Read the run record
 
 ```bash
 uv run python - "$results_root/mrl/residual/latest/run.json" <<'PY'
@@ -1564,7 +1716,7 @@ A saved historical run's provenance is not updated merely because the source
 code is later edited. Rerunning writes a new run, in a folder of its own, next
 to the earlier one, which keeps its record.
 
-### 21.3 Combine selected scalar results
+### 22.3 Combine selected scalar results
 
 ```bash
 uv run python -m shared.report \
@@ -1585,7 +1737,7 @@ experiment in the standard native results layout under `HACKATHON_DATA`
 (`--all-runs`: every run). This guide's explicit `--out` folders are elsewhere;
 supply their scalar paths as above.
 
-### 21.4 View and share results
+### 22.4 View and share results
 
 In WSL, open the output folder in Windows Explorer if available:
 
@@ -1600,7 +1752,7 @@ screenshot or scalar score. Preserve the accompanying source/protocol context.
 Generated outputs, embeddings and data stay outside Git. Their redistribution
 still depends on the applicable source terms.
 
-### 21.5 Rerunning
+### 22.5 Rerunning
 
 Use a distinct `--out` for each model, checkpoint, layer, seed, split design
 and development/full setting. No run replaces another: each run writes to a new
@@ -1615,7 +1767,7 @@ Stopping a process before its final write normally leaves the earlier
 completed output in place, or no completed output for a new run. Check its
 exit status and output record; do not treat an interrupted run as complete.
 
-## 22. Choose another dataset or representation
+## 23. Choose another dataset or representation
 
 For teaching sequence analyses:
 
@@ -1665,7 +1817,7 @@ dashboard, automatic RNAfold/LEACE, general attribution/mutagenesis, or a full
 model survey. None should be inferred from similar methods in the separate
 notebook repository.
 
-## 23. Troubleshooting
+## 24. Troubleshooting
 
 | Symptom | Check or action |
 |---|---|
@@ -1678,7 +1830,7 @@ notebook repository.
 | Teaching task error | Supply the exact supported `--task` for sequence analyses; structural examples have their own route |
 | Stale native cache or ID/offset mismatch (`the entry is stale: adapter_hash changed`) | The adapter's files changed since the embeddings were computed (any edit counts), or the data root is wrong. Run `shared.embed` again; do not edit validity hashes to silence the check |
 | `the adapter's ... array has dtype ...` or `id array is an object array` | The adapter breaks the output contract in `models/README.md`; fix the adapter (float32 per sequence, float16 + int64 offsets per nucleotide, string IDs) |
-| Where are my results? | In a new folder per run, named after its start time, inside the `--out` folder (or its default under `results/`); `latest` points at the newest. Section 21.1 |
+| Where are my results? | In a new folder per run, named after its start time, inside the `--out` folder (or its default under `results/`); `latest` points at the newest. Section 22.1 |
 | `need at least two rows in the held-out group` | That group has fewer than two rows, so it can't be scored on its own; `--all-held-out` records it as failed and goes on |
 | `... sequences belong to more than one <column> group` | The same sequence is in two groups and could land on both sides of the held-out split; deduplicate or regroup first. Repeats within one group are fine |
 | `no split of the remaining groups ... keeps every class on both sides` | Too few groups per class for a classification holdout: some class has no group left for training or validation |
@@ -1713,20 +1865,21 @@ not guarantee that a large embedding file can be loaded on a low-memory
 machine. Likewise, an ArchiveII training cap does not remove its initial
 selected-layer matrix from RAM. Check actual array headers and process memory.
 
-## 24. Suggested routes through the manual
+## 25. Suggested routes through the manual
 
 You do not need to run every method on every dataset.
 
 | Goal | Sections |
 |---|---|
 | Check the installation without downloading model outputs | 2, 5 |
-| First embedding analysis | 2-4, 6-10, 21 |
-| Investigate experimental-library effects | 6, 8, 11, 20 |
+| First embedding analysis | 2-4, 6-10, 22 |
+| Investigate experimental-library effects | 6, 8, 11, 21 |
 | Check a known shortcut or WP1 similarity finding | 12 or 13 |
 | Explore local structure information | 15-17 |
 | Test a new RNA family | 18 |
 | Understand the native nucleotide data/cache contract | 19 |
-| Adapt an analysis to another available dataset/model | 22 |
+| Inspect BiRNA-BERT's sparse autoencoder features | 19, 20 |
+| Adapt an analysis to another available dataset/model | 23 |
 
 A useful first report states: the question; exact dataset/model/checkpoint/
 layer; input and split sizes; control results; metric with uncertainty;

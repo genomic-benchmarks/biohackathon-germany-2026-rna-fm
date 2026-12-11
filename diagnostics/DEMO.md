@@ -602,3 +602,17 @@ of missing biological labels. These metadata probes do not alter the standard
 residual baseline. A property being decodable does not show that the biological
 prediction uses it. Compare controls and colour the same metadata in visualize
 using --colours library property:gc split.
+
+## SAE features of BiRNA-BERT
+
+Encode any registered dataset with the
+published SAE, which the first run downloads; `--embed` fills the
+nucleotide cache first:
+
+```bash
+uv run python -m diagnostics.birna_bert_sae birna_bert denbi-rna-fm planted_gc --embed --device cuda
+```
+
+Only `birna_bert`'s `default` (BPE) variant is accepted. Section 20 of
+USER_GUIDE.md describes the outputs and other SAEs; VALIDATION.md records the
+check against the SAE's original PyTorch encoding script.
