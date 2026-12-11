@@ -14,7 +14,9 @@ from diagnostics.groups import plot_groups
 from shared.probe import LABEL_KINDS, METRICS, difference
 
 
-def paired_group_gains(table, group_column, kind, classes=None, min_size=20):
+def paired_group_gains(table, group_column, kind, classes=None, min_size=20, unit_column=None):
+    """unit_column is the dataset's group_col, if it declares one: the paired
+    resamples within each group of group_column then take whole units."""
     if table.id.isna().any() or table.id.duplicated().any():
         raise ValueError("prediction IDs must be unique and present")
     target_column = table.columns[1]
@@ -34,6 +36,7 @@ def paired_group_gains(table, group_column, kind, classes=None, min_size=20):
     if not np.isfinite(target).all() or any(not np.isfinite(p).all() for p in predictions.values()):
         raise ValueError("nonfinite targets or predictions")
     groups = table[group_column].astype("string").fillna("<missing>")
+    units = None if unit_column is None else table[unit_column].astype(str).to_numpy()
     rows = []
     for group in sorted(groups.unique()):
         mask = (groups == group).to_numpy()
@@ -48,8 +51,11 @@ def paired_group_gains(table, group_column, kind, classes=None, min_size=20):
                     row["status"] = "constant_target"
                 elif kind != "continuous" and len(np.unique(y)) != len(classes):
                     row["status"] = "missing_class"
+                elif units is not None and len(np.unique(units[mask])) < 2:
+                    row["status"] = "too_few_groups"
                 else:
-                    result = difference(*[{"kind": kind, "target": y, "prediction": predictions[k][mask]}
+                    result = difference(*[{"kind": kind, "target": y, "prediction": predictions[k][mask],
+                                           "groups": None if units is None else units[mask]}
                                           for k in (name, "qc_features")], metric)
                     if np.isfinite(result).all():
                         row.update(zip(("value", "ci_low", "ci_high"), result))
@@ -76,7 +82,8 @@ def main():
     table = pd.read_csv(path, sep="\t", dtype={"id": str})
     task = source["settings"].get("task") or source["provenance"].get("task_type")
     kind = LABEL_KINDS[task]
-    gains = paired_group_gains(table, source["group_column"], kind, source.get("prediction_classes"), args.min_size)
+    gains = paired_group_gains(table, source["group_column"], kind, source.get("prediction_classes"),
+                               args.min_size, source["provenance"].get("group_col"))
     args.model, args.variant = source["model"], source["variant"]
     args.collection, args.dataset = source["collection"], source["dataset"]
     args.demo_root = None

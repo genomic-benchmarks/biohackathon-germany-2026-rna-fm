@@ -101,6 +101,28 @@ def check_tables(tables, entry):
                      "and 1, that label_categories in dataset.json names")
 
 
+def check_groups(tables, entry):
+    """Stops unless the column that group_col names is in every split, has a
+    value in every row, and has no value in two splits. Rows that share a
+    group are not independent, so a group in two splits leaks between them."""
+    column = entry.get("group_col")
+    if column is None:
+        return
+    if column in [*entry["seq_col"], entry["label_col"]]:
+        sys.exit(f"group_col is {column}, a sequence or label column")
+    split_of = {}
+    for split, table in tables.items():
+        if column not in table.columns:
+            sys.exit(f"{split} has no column {column}, which group_col names")
+        if table[column].isna().any():
+            sys.exit(f"{column} in {split} has rows without a group: give a row that "
+                     "belongs to no group a group of its own")
+        for group in table[column].unique().tolist():
+            if split_of.setdefault(group, split) != split:
+                sys.exit(f"the group {group!r} of {column} is in {split_of[group]} and in "
+                         f"{split}: every row of a group belongs in one split")
+
+
 def check_split_hashes(name, tables, entry):
     """Compares the split_hash of each split with split_hashes.json, or writes
     the file if the recipe has none."""
@@ -191,6 +213,7 @@ def main():
     download(read_json(DATASETS / name / "source.json"), raw_dir)
     tables = run_recipe(name, raw_dir)
     check_tables(tables, entry)
+    check_groups(tables, entry)
     check_split_hashes(name, tables, entry)
 
     folder = data_root() / collection["collection"]

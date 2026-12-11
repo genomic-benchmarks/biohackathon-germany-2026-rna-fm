@@ -66,6 +66,29 @@ class: 1 of 0 and 1.
   bootstrapped paired: the difference is computed on each resample.
 - **Repeats**: none. With fixed folds, the fits are deterministic.
 
+## Grouped rows
+
+Some datasets hold rows that are not independent measurements: the variants of
+one exon, the members of one RNA family. Such a dataset names the column that
+groups them as `group_col` in `dataset.json` (see
+[`datasets/README.md`](../datasets/README.md)). The group is then the unit, in
+every sequence-level diagnostic:
+
+- **Folds**: cross-validation holds whole groups out (scikit-learn
+  `GroupKFold`, and `StratifiedGroupKFold` for classification). A dataset with
+  a validation split still chooses `alpha` there: the build step has checked
+  that no group is in two splits.
+- **Intervals**: a bootstrap resample draws whole groups, as many as the test
+  split has, and takes every row of each. This holds for scores, for paired
+  differences, and for the scores within a subgroup.
+- **Point estimates** don't change. Only the folds and the intervals do.
+
+A row interval treats 1,000 variants of 60 exons as 1,000 independent
+measurements, and comes out too narrow. `run.json` records the column as
+`provenance.group_col`, and the number of groups in each split.
+
+A dataset without `group_col` is scored by row, as above.
+
 ## Controls
 
 A score means little on its own. GC content, for example, can be read from

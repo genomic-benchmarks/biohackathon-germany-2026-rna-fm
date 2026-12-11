@@ -33,7 +33,8 @@ root, each run in a new folder of its own named after its start time
 experiment (`--group`, `--held-out`, `--property-column`,
 `--cleaned-dataset`, `--max-rows` and so on) writes to
 `<dataset>+<options>/` instead, for example `vexseq_psi+group=exon,held_out=X/`,
-so each experiment keeps its own runs. Native nucleotide runs also include
+so each experiment keeps its own runs. Without `--group`, `groups` takes
+the dataset's `group_col`. Native nucleotide runs also include
 the selected sequence/label column, label format and ignored label value
 when non-default, so distinct targets remain visible in the default report.
 `--out` sets the experiment folder by

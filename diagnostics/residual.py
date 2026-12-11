@@ -7,8 +7,8 @@ QC-feature baseline alone, without embeddings.
 import numpy as np
 import pandas as pd
 
-from diagnostics.common import (arguments, identity, labelled, load, probe_inputs, run_probe,
-                                sample_splits, save, start_record)
+from diagnostics.common import (arguments, identity, labelled, load, probe_inputs, row_groups,
+                                run_probe, sample_splits, save, start_record)
 from shared.probe import LABEL_KINDS, difference, result_rows
 from shared.qc_features import feature_names, qc_features
 from shared.split_hash import split_hash
@@ -25,8 +25,12 @@ def evaluate(bundle):
                 "qc_features": features,
                 "joint": {s: np.hstack([vectors[s], features[s]]) for s in tables}}
     kind = LABEL_KINDS[info["task_type"]]
-    results = {name: run_probe(kind, probe_inputs(bundle, x), **bundle.get("probe_options", {}))
+    groups = row_groups(bundle)
+    results = {name: run_probe(kind, probe_inputs(bundle, x), groups,
+                               **bundle.get("probe_options", {}))
                for name, x in matrices.items()}
+    if groups is not None:
+        bundle["provenance"]["n_groups"] = {s: len(np.unique(g)) for s, g in groups.items()}
     bundle["provenance"]["probe_warnings"] = {name: r["warnings"] for name, r in results.items()}
     bundle["provenance"]["probe_fit_status"] = {
         name: {key: result[key] for key in ("max_iter", "selected_fit_converged")}
@@ -53,6 +57,9 @@ def rows_for(args, bundle, results):
 
 def predictions(bundle, results):
     table = bundle["tables"]["test"][["id", bundle["info"]["label_col"]]].copy()
+    groups = row_groups(bundle)
+    if groups is not None:  # compare and group_gains resample the saved rows by it
+        table[bundle["info"]["group_col"]] = groups["test"]
     for name, result in results.items():
         pred = result["prediction"]
         if pred.ndim == 1:

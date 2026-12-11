@@ -408,6 +408,10 @@
         "licence": {
           "$ref": "#/$defs/licence",
           "description": "This dataset's licence, where it differs from its collection's. Present only as an override; absent means the collection's applies."
+        },
+        "group_col": {
+          "$ref": "#/$defs/nullableString",
+          "description": "Name of the column whose values group rows that are not independent measurements, for example the variants of one exon or the members of one RNA family. Optional: absent or null means every row is its own group. Every row has a value, and no value is in two splits. Evaluation code treats a group as the unit: cross-validation folds hold whole groups, and bootstrap intervals resample whole groups. An extension of this repository, not yet in genomic-benchmarks-data (see schemas/README.md)."
         }
       },
       "allOf": [

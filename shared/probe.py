@@ -11,6 +11,10 @@ results.tsv, in the format of "Output" in PROBE.md.
 A target is one of the kinds in METRICS. For a binary label, the positive
 class is the larger of the two labels: 1 of 0 and 1.
 
+Rows that share a group are not independent: the variants of one exon, the
+members of one RNA family. With groups, the cross-validation folds and the
+bootstrap resamples take whole groups ("Grouped rows" in PROBE.md).
+
 This module scores sequence rows. Native single-target nucleotide tasks use
 shared.grouped_probe with whole-RNA folds/intervals. Multi-label targets remain unsupported.
 """
@@ -27,7 +31,7 @@ from sklearn.metrics import (
     r2_score,
     roc_auc_score,
 )
-from sklearn.model_selection import KFold, StratifiedKFold
+from sklearn.model_selection import GroupKFold, KFold, StratifiedGroupKFold, StratifiedKFold
 
 ALPHAS = 10.0 ** np.arange(-3, 7)  # 10^-3, 10^-2, ..., 10^6
 FOLDS = 5
@@ -54,17 +58,24 @@ COLUMNS = ("diagnostic", "collection", "dataset", "split_hash", "model", "varian
            "n_train", "n_test")
 
 
-def probe(kind, train, val, test, *, max_iter=MAX_ITER):
+def probe(kind, train, val, test, *, groups=None, max_iter=MAX_ITER):
     """Fits a probe for a target of this kind, and scores it on the test split.
 
     train, val and test are (features, target) pairs of arrays, one row per
     row of the split. val is None for a dataset without a validation split.
+    groups is None, or {"train": ..., "test": ...} with the group of each row:
+    the folds and the resamples then take whole groups.
     Returns a dict with the chosen alpha, the row counts, the scores as
     {metric: (value, ci_low, ci_high)}, and what difference() needs.
     """
     if kind not in METRICS:
         raise ValueError(f"unknown kind of target {kind!r}: one of {', '.join(METRICS)}")
     (x_train, y_train), (x_test, y_test) = train, test
+    train_groups = test_groups = None
+    if groups is not None:
+        train_groups, test_groups = np.asarray(groups["train"]), np.asarray(groups["test"])
+        if len(train_groups) != len(y_train) or len(test_groups) != len(y_test):
+            raise ValueError("groups must give one group per row of train and of test")
     if kind in CLASSIFICATION:
         classes, y_train = np.unique(y_train, return_inverse=True)
         if kind == "binary" and len(classes) != 2:
@@ -79,7 +90,7 @@ def probe(kind, train, val, test, *, max_iter=MAX_ITER):
 
     if max_iter < 1:
         raise ValueError("max_iter must be positive")
-    alpha = choose_alpha(kind, x_train, y_train, val, max_iter=max_iter)
+    alpha = choose_alpha(kind, x_train, y_train, val, groups=train_groups, max_iter=max_iter)
     if alpha in (ALPHAS[0], ALPHAS[-1]):
         warnings.warn(f"the chosen alpha, {alpha:g}, is at an end of the grid: "
                       "inspect validation sensitivity; a boundary does not by itself prove the grid is too narrow")
@@ -90,12 +101,14 @@ def probe(kind, train, val, test, *, max_iter=MAX_ITER):
     scores = {}
     for metric in METRICS[kind]:
         resampled = [score(metric, y_test[rows], prediction[rows])
-                     for rows in resamples(kind, y_test)]
+                     for rows in resamples(kind, y_test, test_groups)]
         scores[metric] = (score(metric, y_test, prediction),
                           *np.percentile(resampled, [2.5, 97.5]))
     return {"kind": kind, "alpha": float(alpha), "n_train": len(y_train),
             "n_test": len(y_test), "scores": scores, "target": y_test,
-            "prediction": prediction, "max_iter": max_iter,
+            "prediction": prediction, "max_iter": max_iter, "groups": test_groups,
+            "n_train_groups": None if groups is None else len(np.unique(train_groups)),
+            "n_test_groups": None if groups is None else len(np.unique(test_groups)),
             "selected_fit_converged": bool(kind not in CLASSIFICATION or
                                            np.max(estimator.n_iter_) < max_iter)}
 
@@ -103,12 +116,17 @@ def probe(kind, train, val, test, *, max_iter=MAX_ITER):
 def difference(first, second, metric=None):
     """The first probe's score minus the second's, bootstrapped paired.
 
-    Both are what probe() returned, scored on the same test rows. metric is the
-    primary one if not given. Returns (value, ci_low, ci_high).
+    Both are what probe() returned, scored on the same test rows, with the
+    same groups if any. metric is the primary one if not given. Returns
+    (value, ci_low, ci_high).
     """
     if first["kind"] != second["kind"] or not np.array_equal(first["target"],
                                                               second["target"]):
         raise ValueError("the two probes were not scored on the same test rows")
+    groups = first.get("groups")
+    if (groups is None) != (second.get("groups") is None) or (
+            groups is not None and not np.array_equal(groups, second["groups"])):
+        raise ValueError("the two probes were not scored with the same groups")
     metric = metric or METRICS[first["kind"]][0]
     target = first["target"]
 
@@ -116,7 +134,7 @@ def difference(first, second, metric=None):
         return (score(metric, target[rows], first["prediction"][rows])
                 - score(metric, target[rows], second["prediction"][rows]))
 
-    resampled = [gap(rows) for rows in resamples(first["kind"], target)]
+    resampled = [gap(rows) for rows in resamples(first["kind"], target, groups)]
     return (gap(slice(None)), *np.percentile(resampled, [2.5, 97.5]))
 
 
@@ -197,20 +215,29 @@ def score(metric, y, prediction):
     raise ValueError(f"unknown metric {metric!r}")
 
 
-def choose_alpha(kind, x_train, y_train, val, *, max_iter=MAX_ITER):
+def choose_alpha(kind, x_train, y_train, val, *, groups=None, max_iter=MAX_ITER):
     """The alpha whose probe, fitted on train, scores best with the primary
-    metric: on the validation split, or over 5 folds of train without one."""
+    metric: on the validation split, or over 5 folds of train without one.
+    With groups, the group of each train row, a fold holds whole groups."""
     primary = METRICS[kind][0]
     if val is not None:
         x_fit, x_val = standardise(x_train, val[0])
         scores = [score(primary, val[1], predict(kind, fit(kind, x_fit, y_train, alpha, max_iter=max_iter), x_val))
                   for alpha in ALPHAS]
     else:
-        folds = (StratifiedKFold if kind in CLASSIFICATION else KFold)(
-            FOLDS, shuffle=True, random_state=SEED)
+        if groups is None:
+            folds = (StratifiedKFold if kind in CLASSIFICATION else KFold)(
+                FOLDS, shuffle=True, random_state=SEED)
+        elif len(np.unique(groups)) < FOLDS:
+            raise ValueError(f"{FOLDS}-fold cross-validation by group needs at least "
+                             f"{FOLDS} groups in train, which has {len(np.unique(groups))}")
+        elif kind in CLASSIFICATION:
+            folds = StratifiedGroupKFold(FOLDS, shuffle=True, random_state=SEED)
+        else:
+            folds = GroupKFold(FOLDS)
         x_train = np.asarray(x_train)
         scores = np.zeros(len(ALPHAS))
-        for fit_rows, held_rows in folds.split(x_train, y_train):
+        for fit_rows, held_rows in folds.split(x_train, y_train, groups):
             x_fit, x_held = standardise(x_train[fit_rows], x_train[held_rows])
             for i, alpha in enumerate(ALPHAS):
                 model = fit(kind, x_fit, y_train[fit_rows], alpha, max_iter=max_iter)
@@ -219,18 +246,34 @@ def choose_alpha(kind, x_train, y_train, val, *, max_iter=MAX_ITER):
     return ALPHAS[int(np.nanargmax(scores))]
 
 
-def resamples(kind, target):
+def resamples(kind, target, groups=None, *, seed=SEED):
     """The bootstrap resamples of the test rows. They depend only on the
-    target, so every probe scored on the same test rows gets the same ones.
+    target and the groups, so every probe scored on the same test rows gets
+    the same ones. Without groups, a resample draws rows. With groups, the
+    group of each row, it draws whole groups, as many as there are, and takes
+    every row of each: its number of rows then varies.
     A resample on which the metric is undefined is drawn again: one that lacks
     a class, or that holds one value of a continuous target only."""
     if len(target) < 2 or len(np.unique(target)) < 2:
         raise ValueError("a bootstrap target needs at least two rows and two distinct values")
-    rng = np.random.default_rng(SEED)
+    members = None
+    if groups is not None:
+        groups = np.asarray(groups)
+        if len(groups) != len(target):
+            raise ValueError("groups must give one group per row")
+        order = np.argsort(groups, kind="stable")
+        members = np.split(order, np.flatnonzero(groups[order][1:] != groups[order][:-1]) + 1)
+        if len(members) < 2:
+            raise ValueError("a bootstrap over groups needs at least two groups")
+    rng = np.random.default_rng(seed)
     needed = len(np.unique(target)) if kind in CLASSIFICATION else 2
     drawn = 0
     while drawn < RESAMPLES:
-        rows = rng.integers(len(target), size=len(target))
+        if members is None:
+            rows = rng.integers(len(target), size=len(target))
+        else:
+            rows = np.concatenate([members[i]
+                                   for i in rng.integers(len(members), size=len(members))])
         if len(np.unique(target[rows])) >= needed:
             drawn += 1
             yield rows

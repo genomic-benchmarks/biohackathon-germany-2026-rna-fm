@@ -248,6 +248,8 @@ def load(args, *, splits=("train", "val", "test"), require_test=True):
     provenance["sampled"] = args.max_rows is not None
     provenance["used_split_hashes"] = {s: split_hash(t, info["seq_col"]) for s, t in tables.items()}
     provenance["task_type"] = info["task_type"]
+    # The unit of the folds and the bootstrap intervals: rows, or this column's groups.
+    provenance["group_col"] = info.get("group_col")
     return {"tables": tables, "vectors": vectors, "info": info, "provenance": provenance,
             "probe_options": {"max_iter": getattr(args, "max_iter", 1000)}, **started}
 
@@ -300,11 +302,28 @@ def probe_inputs(bundle, vectors=None, target=None):
             for s, rows in bundle["tables"].items()}
 
 
-def run_probe(kind, inputs, **options):
+def row_groups(bundle):
+    """The group of each row, per split, if the dataset declares group_col in
+    dataset.json. None otherwise: every row is then its own group."""
+    column = bundle["info"].get("group_col")
+    if column is None:
+        return None
+    groups = {}
+    for split, rows in bundle["tables"].items():
+        if column not in rows or rows[column].isna().any():
+            raise ValueError(f"{split}: group_col {column} is absent or has missing values")
+        groups[split] = rows[column].astype(str).to_numpy()
+    return groups
+
+
+def run_probe(kind, inputs, groups=None, **options):
+    """groups is what row_groups() returned: folds and intervals then take
+    whole groups, as "Grouped rows" in PROBE.md says."""
     from shared.probe import probe
     with warnings.catch_warnings(record=True) as messages:
         warnings.simplefilter("always")
-        result = probe(kind, inputs["train"], inputs.get("val"), inputs["test"], **options)
+        result = probe(kind, inputs["train"], inputs.get("val"), inputs["test"],
+                       groups=groups, **options)
     result["warnings"] = sorted(set(f"{w.category.__name__}: {w.message}" for w in messages))
     for w in messages:
         warnings.warn(str(w.message), w.category, stacklevel=2)

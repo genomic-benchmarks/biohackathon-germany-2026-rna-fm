@@ -17,15 +17,11 @@ def independent_gap(first, second, metric):
     a = first["scores"][metric][0]
     b = second["scores"][metric][0]
     # Distinct fixed seeds make this independent, unlike paired score differences.
-    rng = np.random.default_rng(1)
     y = second["target"]
-    needed = len(np.unique(y)) if second["kind"] in ("binary", "multiclass") else 2
     differences = []
-    for selected_a in resamples(first["kind"], first["target"]):
-        while True:
-            selected_b = rng.integers(len(y), size=len(y))
-            if len(np.unique(y[selected_b])) >= needed:
-                break
+    for selected_a, selected_b in zip(
+            resamples(first["kind"], first["target"], first.get("groups")),
+            resamples(second["kind"], y, second.get("groups"), seed=1)):
         differences.append(score(metric, first["target"][selected_a], first["prediction"][selected_a]) -
                            score(metric, y[selected_b], second["prediction"][selected_b]))
     return a - b, *np.nanpercentile(differences, [2.5, 97.5])

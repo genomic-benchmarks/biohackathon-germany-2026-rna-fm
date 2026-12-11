@@ -54,7 +54,8 @@ Don't run `recipe.py` itself: the build step loads it by its file path. Then it:
    `{"train": ..., "val": ..., "test": ...}`.
 3. Checks the tables against `dataset.json`: the split names, the columns
    that `seq_col` and `label_col` name, and the class codes of a
-   classification task.
+   classification task. If `dataset.json` has `group_col`, it also checks that
+   the column has a value in every row, and that no group is in two splits.
 4. Compares each split's `split_hash` with `split_hashes.json`, and stops if
    one differs (see [Pinned splits](#pinned-splits)). If the file isn't there,
    it writes it.
@@ -79,6 +80,13 @@ A recipe:
   1, and `label_categories` in `dataset.json` names each code. This is
   gb-data's format: its schema allows only numbers as labels. For a
   regression task, `label_categories` is `null`.
+- **Names its groups**, if its rows are not independent measurements: the
+  variants of one exon, the members of one RNA family. The recipe keeps a
+  column that says which group each row belongs to, and `group_col` in
+  `dataset.json` names it, for example `"group_col": "exon"`. Every row has a
+  value, and every row of a group is in one split. The diagnostics then fold
+  and resample by group (see "Grouped rows" in
+  [`diagnostics/PROBE.md`](../diagnostics/PROBE.md)). The field is optional.
 - **Is deterministic**: the same downloads give the same rows in the same
   order. A random split uses a seed fixed in the recipe. `split_hashes.json`
   catches a build that differs.
