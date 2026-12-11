@@ -47,11 +47,25 @@ def run_adapter(model, variant, level, layers, device, sequences, work):
            "ADAPTER_LAYERS": ",".join("-1" if layer is None else str(layer) for layer in layers),
            "ADAPTER_DEVICE": device}
     env.pop("VIRTUAL_ENV", None)  # the runner's environment, not the adapter's
-    command = ["uv", "run", "--project", f"models/{model}", "python",
+    # --locked: uv stops if uv.lock is out of date instead of rewriting it. A
+    # rewrite would change adapter_hash during the run, and the entries filed
+    # with the earlier hash would be stale at once.
+    command = ["uv", "run", "--locked", "--project", f"models/{model}", "python",
                f"models/{model}/adapter.py"]
     if subprocess.run(command, cwd=ROOT, env=env, check=False).returncode:
-        sys.exit(f"the adapter {model} failed")
+        sys.exit(lock_problem(model) or f"the adapter {model} failed")
     return out
+
+
+def lock_problem(model):
+    """What to do if the model's uv.lock is out of date with its
+    pyproject.toml, or None if the lock is fine."""
+    check = subprocess.run(["uv", "lock", "--check", "--project", f"models/{model}"],
+                           cwd=ROOT, capture_output=True, check=False)
+    if check.returncode == 0:
+        return None
+    return (f"models/{model}/uv.lock is out of date with its pyproject.toml, so the adapter "
+            f"was not started. Run `uv lock --project models/{model}` and commit uv.lock")
 
 
 # The dtypes of embeddings.npz, by level, as the contract in models/README.md says.

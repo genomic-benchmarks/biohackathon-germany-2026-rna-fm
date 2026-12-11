@@ -20,7 +20,7 @@ with underscores (`rinalmo`, `rna_fm`), and fill in:
 | `model.yaml` | The variants and the training data, for code to read. [`schemas/model.schema.json`](../schemas/model.schema.json) gives the fields |
 | `pyproject.toml` | The model's environment |
 | `adapter.py` | The adapter: a subclass of `BaseAdapter` from [`adapter_base`](_adapter_base/README.md) |
-| `uv.lock` | The exact package versions. uv writes it; commit it, so that every machine runs the same environment |
+| `uv.lock` | The exact package versions. uv writes it; commit it, so that every machine runs the same environment. After a change to `pyproject.toml`, run `uv lock --project models/<name>` and commit the result: the runner and CI stop on a lock that is out of date |
 
 - **Weight license**: the README states the license of the original weights.
   Some are non-commercial.
