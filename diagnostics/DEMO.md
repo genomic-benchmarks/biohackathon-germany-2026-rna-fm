@@ -616,3 +616,16 @@ uv run python -m diagnostics.birna_bert_sae birna_bert denbi-rna-fm planted_gc -
 Only `birna_bert`'s `default` (BPE) variant is accepted. Section 20 of
 USER_GUIDE.md describes the outputs and other SAEs; VALIDATION.md records the
 check against the SAE's original PyTorch encoding script.
+
+For a dataset with a numeric label, the same run finds the features enriched
+in the lowest and highest 10% of the label and checks whether they peak on a
+motif (section 20.5 of USER_GUIDE.md). For the 5'UTR MRL dataset of PR #98,
+with its 9 GB train cache:
+
+```bash
+uv run --extra visualization python -m diagnostics.birna_bert_sae birna_bert denbi-rna-fm castillohair_randomend_N50_mrl \
+    --embed --device cuda --matrices max_act --max-embedding-bytes 20000000000 \
+    --frac 0.1 --n-features 10 --motif ATG --n-top 100
+```
+
+It adds `label_*.tsv` and `label_*.png` to the run (`--no-plot`: tables only).

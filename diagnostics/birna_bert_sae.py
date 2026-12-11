@@ -23,6 +23,14 @@ run on layer 12, published on Hugging Face. The first run downloads it, pinned
 to one commit and checked against its SHA-256, into
 sae/birna_bert/birna_bert_sae_layer11/ under the data root. --sae names another SAE in the same format (see section 20 of
 diagnostics/USER_GUIDE.md).
+
+For a dataset with a numeric label (the dataset's, or --label-column), the run
+then finds the SAE features most enriched in the label's lowest and highest
+--frac of sequences, chosen on train and val, and checks on test whether
+their strongest tokens hold --motif (diagnostics/sae_label_features.py). It
+writes label_enrichment.tsv, label_motif_check.tsv and label_top_sequences.tsv,
+and with --plot (the default) their plots. It needs the max_act matrix and
+the token activations of test.
 """
 
 import hashlib
@@ -35,6 +43,7 @@ import numpy as np
 import pandas as pd
 
 from diagnostics.common import arguments, identity, save, start_record
+from diagnostics.sae_label_features import LabelFeatures, add_arguments as add_label_arguments, check_options
 from shared.cache import entry_path, load_nucleotide_embeddings, resolve_layer
 from shared.data import data_root, get_dataset_info
 from shared.probe import RESAMPLES, SEED
@@ -300,6 +309,7 @@ def main():
                         help="tokens encoded at once; memory is about 3 x this x features x 4 bytes")
     parser.add_argument("--max-embedding-bytes", type=int, default=4 * 1024**3,
                         help="refuse a float16 cache array above this many bytes before loading it")
+    add_label_arguments(parser)
     args = parser.parse_args()
     if args.top_k < 1 or args.chunk_tokens < 1:
         raise ValueError("--top-k and --chunk-tokens must be positive")
@@ -317,6 +327,24 @@ def main():
     splits = args.splits or list(info["splits"])
     if set(splits) - set(info["splits"]):
         raise ValueError(f"unknown split: the dataset has {info['splits']}")
+
+    label_column = args.label_column or info["label_col"]
+    label_inputs, label_skip = {}, None
+    check_options(args.frac, args.n_features, args.motif, args.motif_match, args.n_top)
+    if "test" not in splits or not {"train", "val"} & set(splits):
+        label_skip = "it needs the test split and train or val"
+    elif "max_act" not in args.matrices:
+        label_skip = "the max_act matrix isn't written (--matrices)"
+    elif args.no_token_acts:
+        label_skip = "the token activations aren't kept (--no-token-acts)"
+    if args.plot and label_skip is None and (args.label_column or info["task_type"] == "Regression"):
+        try:  # fail now, not after hours of embedding and encoding
+            import logomaker  # noqa: F401
+            import matplotlib  # noqa: F401
+        except ImportError:
+            raise SystemExit("the label plots need the visualization extra: "
+                             "uv run --extra visualization python -m diagnostics.birna_bert_sae ..., "
+                             "or --no-plot for the tables only")
     if args.embed:
         from shared.embed import embed
         embed(MODEL, args.collection, args.dataset, VARIANT, "nucleotide", -1, args.device)
@@ -362,6 +390,16 @@ def main():
                 "max_act": per_feature["max_act"]}))
 
             ids = np.asarray(rows["id"], dtype=str)  # a string array: loads without pickle
+            if label_skip is None:
+                if (label_column not in rows or not pd.api.types.is_numeric_dtype(rows[label_column])
+                        or rows[label_column].nunique() < 3):
+                    label_skip = f"no numeric label column {label_column!r} with at least three values"
+                else:
+                    label_inputs[split] = {"id": ids, "sequence": rows[seq_col].to_numpy(str),
+                                           "label": rows[label_column].to_numpy(float),
+                                           "max_act": mats["max_act"]}
+                    if split == "test":
+                        label_inputs[split].update(tokens)
             name = f"features_{split}.npz"
             np.savez_compressed(Path(temp) / name, id=ids, **mats)
             artifacts[name] = Path(temp) / name
@@ -394,6 +432,20 @@ def main():
                                 "ci_low": low, "ci_high": high, "alpha": "", "n_train": "",
                                 "n_test": len(test)})
 
+        label_record = {"skipped": label_skip}
+        if label_skip is None:
+            analysis = LabelFeatures(label_inputs, frac=args.frac, n_features=args.n_features,
+                                     motif=args.motif, match=args.motif_match, n_top=args.n_top,
+                                     label_name=label_column)
+            for name, table in analysis.run().items():
+                artifacts[f"label_{name}.tsv"] = table
+            if args.plot:
+                artifacts.update(analysis.plot(temp))
+            label_record = analysis.record()
+        if label_record.get("skipped"):
+            print(f"label features skipped: {label_record['skipped']}")
+        del label_inputs
+
         artifacts = {"summary.tsv": summary, "features.tsv": pd.concat(feature_rows, ignore_index=True),
                      "sae.json": folder / "sae.json", **artifacts}
         save(args, bundle, "birna_bert_sae", results, extra={
@@ -403,7 +455,8 @@ def main():
             "rnas_beyond_sae_context": {"tokens": context, "counts": long_rnas,
                                         "note": "the SAE's training RNAs were truncated to this many tokens; "
                                                 "the cache embeds whole RNAs"},
-            "matrices": args.matrices, "token_acts": not args.no_token_acts},
+            "matrices": args.matrices, "token_acts": not args.no_token_acts,
+            "label_features": label_record},
             artifacts=artifacts)
     for split in splits:
         print(f"{split}: {len(tables[split])} RNAs, {token_counts[split]} tokens, "

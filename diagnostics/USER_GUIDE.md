@@ -1507,6 +1507,13 @@ A non-default `--sae`, `--split`, `--active-threshold`, `--top-k`, `--seq-col`
 or `--max-rows` makes a different experiment, with its own folder
 (`<dataset>+<options>/`).
 
+For a dataset with a numeric label, the run also compares the features of the
+RNAs with the lowest and highest labels, with tables and plots (section 20.5).
+The plots need the `visualization` extra: run the command as
+`uv run --extra visualization python -m diagnostics.birna_bert_sae ...`, or
+add `--no-plot` for the tables only. Without the extra, the command stops
+before it embeds or encodes anything.
+
 ### 20.2 The SAE
 
 The default SAE, `birna_bert_sae_layer11`, is the best checkpoint (by KL
@@ -1542,6 +1549,7 @@ hashes.
 | `tokens_<split>.npz` | Per-token activations, as a sparse CSR matrix (tokens x features), and each token's nucleotides |
 | `features.tsv` | One row per split and feature: `frac_sequences_active`, `frac_tokens_active`, `mean_max_act`, `max_act` |
 | `sae.json` | The SAE's description |
+| `label_*.tsv`, `label_*.png` | The label analysis, for a dataset with a numeric label (section 20.5) |
 
 `run.json` also records the SAE (with the Hugging Face repository, commit and
 hashes of a published one), each split's token count, the number of RNAs beyond
@@ -1600,6 +1608,82 @@ PY
 - **Memory.** Each matrix in `features_<split>.npz` holds RNAs x 6,144 float16
   values (about 12 kB per RNA); the token file about 893 non-zero activations
   per token. `--matrices` and `--no-token-acts` reduce both.
+
+### 20.5 Features at the tails of a label, and their plots
+
+**Question:** which SAE features fire more strongly in the RNAs with the
+lowest and highest labels, and do they peak on a motif? For example: are there
+features for upstream AUGs in 5'UTRs with low mean ribosome load (MRL)?
+
+The run does this after encoding when the label (the dataset's, or
+`--label-column`) is numeric with at least three values, and when it has
+`max_act` (`--matrices`), the token activations, the test split and train or
+val. Otherwise it prints why it skipped it. The code is the class
+`LabelFeatures` in `diagnostics/sae_label_features.py`.
+
+1. **Tails.** The lowest and highest `--frac` of the label, with both cutoffs
+   set on train and val. Test uses the same cutoffs.
+2. **Enrichment.** For each feature and tail: the mean over RNAs of the
+   feature's `max_act` in the tail, minus its mean over all other RNAs. The
+   `--n-features` most enriched features per tail are chosen on train and val
+   only.
+3. **Motif check, on test.** For each chosen feature: its `--n-top` test RNAs
+   with the highest `max_act`, the token where it peaks in each, and the share
+   of those peak tokens that match `--motif`. A token matches when it contains
+   a whole occurrence of the motif (`--motif-match contains`) or shares at
+   least one nucleotide with one (`overlaps`). T and U count as the same
+   letter. Two chance levels use the same rule: the share of all test tokens
+   that match, and the share of matching tokens within those same `--n-top`
+   RNAs.
+4. **Logos.** For each chosen feature, its top test RNA within its tail.
+
+| Option | Default | What it does |
+|---|---|---|
+| `--label-column` | the dataset's label | The numeric column whose tails are compared |
+| `--frac` | `0.1` | Each tail's share of the train and val RNAs |
+| `--n-features` | `10` | Features chosen per tail |
+| `--motif` | `ATG` | The motif the peak tokens are checked for |
+| `--motif-match` | `contains` | `contains` or `overlaps`, as above |
+| `--n-top` | `100` | Test RNAs per feature in the motif check |
+| `--plot`, `--no-plot` | `--plot` | Write the plots as well as the tables |
+
+These options don't make a different experiment folder; `run.json` records
+them, the cutoffs and the chosen features under `label_features`.
+
+| File | What it holds |
+|---|---|
+| `label_enrichment.tsv` | Every feature, both tails: `mean_max_act_tail`, `mean_max_act_rest`, `enrichment` (train and val), `enrichment_check` (test), `rank`, `chosen` |
+| `label_motif_check.tsv` | Each chosen feature: `n_top`, `n_peak_match`, `pct_peak_match`, `pct_chance_same_sequences`, `pct_chance_all_tokens`, `mean_label_top` |
+| `label_top_sequences.tsv` | Each chosen feature's logo RNA: `id`, label, `max_act`, `peak_token` and its nucleotides, `peak_match`, `n_motif`, the sequence, and each token's start and activation |
+| `label_enrichment.png` | Enrichment on train and val against test, one panel per tail; chosen features in colour |
+| `label_motif_check.png` | `pct_peak_match` per chosen feature as bars; a black tick for the chance within the same RNAs, a dashed line for the chance over all tokens |
+| `label_logos_low.png`, `label_logos_high.png` | One logo per chosen feature: each nucleotide as tall as its token's activation (logomaker); grey lines between tokens, black bars under motif occurrences |
+
+**Reading the plots.**
+
+- **Enrichment plot.** Points near the diagonal mean that a feature's
+  enrichment holds on test RNAs that played no part in choosing it. A chosen
+  feature far below the diagonal was chosen partly by chance.
+- **Motif plot.** Compare each bar with its black tick, the chance within the
+  same RNAs, not only with the dashed line. RNAs with high activations can
+  hold the motif more often than average. A bar far above its tick means
+  the feature peaks on the motif more often than a token drawn at random from
+  the same RNAs would.
+- **Logos.** One RNA per feature: an illustration of where the feature fires,
+  not a summary over RNAs.
+
+**Limitations.**
+
+- The motif check asks only where a feature's strongest activations are. It
+  doesn't show that the feature fires on every token with the motif.
+- An enriched feature describes RNAs in a tail; that alone is not evidence that
+  the model, or a probe, uses it to predict the label.
+- The tails use the label only. A feature can be enriched because it tracks
+  something else that differs between the tails, such as GC content or length.
+
+To analyse a finished run again with other options, without encoding again,
+use `LabelFeatures.from_run(<experiment or run folder>, ...)`, then its
+`run()` for the tables and `figures()` or `plot(<folder>)` for the plots.
 
 ## 21. Inspect regularization using validation data only
 
