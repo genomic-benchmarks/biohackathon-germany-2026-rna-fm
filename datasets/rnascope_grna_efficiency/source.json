@@ -1,0 +1,9 @@
+[
+  {
+    "file": "gRNA-Efficiency.json",
+    "url": "https://kaggle.com/datasets/b0aeeed2f6b3dfd43c1ab33b58467a466308d056b6868d861ad00e1074ce384d",
+    "sha256": "e7ebe20b9c638ec9992bc43298d136180ca9bd5d803cc5932bbbfcce1b7836b6",
+    "accessed": "2026-12-10",
+    "note": "Needs a free Kaggle account, so the build cannot download it. Download the dataset from the URL, extract gRNA-Efficiency.json, and place it in data/raw/rnascope_grna_efficiency/. The build checks the SHA-256 before use."
+  }
+]
