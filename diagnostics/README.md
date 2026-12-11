@@ -41,7 +41,8 @@ hand; its runs get their own folders in it the same way. `python -m shared.repor
 `report/results.tsv` from the newest run of each experiment (`--all-runs`:
 from every run), and writes a row that several files repeat (the baseline
 rows of each model's residual run) once. The sequence commands now include `residual`, `decodability`, `groups`,
-`debiasing`, `leakage`, `describe` and `visualize`. Explicit teaching-data
+`debiasing`, `leakage`, `describe` and `visualize`. `birna_bert_sae` reads the
+nucleotide cache of `birna_bert` only. Explicit teaching-data
 commands `structure` and `maps` cover PDB examples. See [DEMO.md](DEMO.md)
 for runnable examples, output definitions and limitations.
 
@@ -128,6 +129,32 @@ removed?
 - **Reading it**: a large `cost` shows sensitivity to removing flagged sequences.
   Different subset difficulty can also explain a change; it is not proof
   of memorization.
+
+## SAE features (BiRNA-BERT only)
+
+**Question.** Which of a sparse autoencoder's features does each RNA,
+and each of its tokens, activate? And, for a numeric label, which features
+are enriched in its lowest and highest RNAs, and do they peak on a motif?
+
+- **Model**: `birna_bert`, variant `default` (BPE tokens) only: the SAE was
+  trained on BiRNA-BERT's last layer with BPE tokens. The command stops for any
+  other model or variant.
+- **Inputs**: the dataset's nucleotide-level cache
+  (`shared.embed ... --level nucleotide`, or `--embed`), and the SAE, which
+  the first run downloads from Hugging Face, pinned and hash-checked. The BPE tokens are recovered from the
+  cache, where a token's nucleotides share its vector.
+- **Writes**: `results.tsv` with the SAE's `reconstruction` (`fve`) and
+  `sparsity` (`l0`) on the test split; per-token activations
+  (`tokens_<split>.npz`), per-sequence activations (`features_<split>.npz`:
+  `max_act`, `mean_act`, `frac_active`), a per-sequence `summary.tsv` and a
+  per-feature `features.tsv`. For a numeric label: `label_enrichment.tsv`,
+  `label_motif_check.tsv` and `label_top_sequences.tsv`, with features chosen on
+  train and val and checked on test, and, unless `--no-plot`, their plots
+  (`label_*.png`; they need the `visualization` extra).
+- **Reading it**: SAE features are descriptive; an active feature is not by
+  itself evidence of what the model uses for a task. Section 20 of the
+  [user manual](USER_GUIDE.md) covers running it, its outputs, their
+  definitions and its limitations.
 
 ## Implemented demonstration commands
 
