@@ -1,10 +1,13 @@
 """Checks for the runner's --layers option and where it finds each layer's output."""
 
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from shared.embed import embed, layer_output, parse_layers
+from shared import embed as embed_module
+from shared.embed import ROOT, embed, layer_output, lock_problem, parse_layers
 
 
 class ParseLayersTests(unittest.TestCase):
@@ -65,6 +68,27 @@ class LevelCheckTests(unittest.TestCase):
             embed("kmer", "denbi-rna-fm", "planted_gc", "default", "nucleotide", "-1", "cpu")
         with self.assertRaises(SystemExit):
             embed("structrfm", "denbi-rna-fm", "planted_gc", "mean", "nucleotide", "-1", "cpu")
+
+
+
+class LockTests(unittest.TestCase):
+
+    def test_current_lock_is_fine(self):
+        self.assertIsNone(lock_problem("kmer"))
+
+    def test_out_of_date_lock_is_named(self):
+        # kmer's lock under a pyproject.toml that asks for nothing: out of date
+        with tempfile.TemporaryDirectory() as root:
+            model = Path(root) / "models" / "stale"
+            model.mkdir(parents=True)
+            shutil.copy(ROOT / "models" / "kmer" / "uv.lock", model / "uv.lock")
+            (model / "pyproject.toml").write_text(
+                '[project]\nname = "stale"\nversion = "0"\nrequires-python = ">=3.12"\n'
+                'dependencies = []\n\n[tool.uv]\npackage = false\n')
+            with mock.patch.object(embed_module, "ROOT", Path(root)):
+                problem = lock_problem("stale")
+            self.assertIn("models/stale/uv.lock is out of date", problem)
+            self.assertIn("uv lock --project models/stale", problem)
 
 
 if __name__ == "__main__":

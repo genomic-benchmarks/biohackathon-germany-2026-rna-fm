@@ -16,6 +16,19 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: uv run python -m shared.check_structure
 
+  locks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      # An out-of-date uv.lock is rewritten on the first run, which changes the
+      # adapter hash and makes the embeddings of that run stale.
+      - run: |
+          for lock in models/*/uv.lock; do
+            uv lock --check --project "$(dirname "$lock")" || failed=1
+          done
+          exit ${failed:-0}
+
   build_dataset:
     runs-on: ubuntu-latest
     if: contains(github.event.pull_request.labels.*.name, 'WP1')
