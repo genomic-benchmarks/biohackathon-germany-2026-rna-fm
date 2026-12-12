@@ -1,0 +1,14 @@
+[
+  {
+    "file": "fitness_processed_assays.zip",
+    "url": "https://marks.hms.harvard.edu/rnagym/fitness_prediction/fitness_processed_assays.zip",
+    "sha256": "56a91b52bfd9537abb4b5e8f5f9bbb663fd712e95e404e26338e4aa3090e2279",
+    "accessed": "2026-12-09"
+  },
+  {
+    "file": "reference_sheet_final.csv",
+    "url": "https://raw.githubusercontent.com/MarksLab-DasLab/RNAGym/main/fitness/reference_sheet_final.csv",
+    "sha256": "87584bb37fd104273c070af112b2e36dcdeddafc3c1abeced20c224094c5ad68",
+    "accessed": "2026-12-09"
+  }
+]

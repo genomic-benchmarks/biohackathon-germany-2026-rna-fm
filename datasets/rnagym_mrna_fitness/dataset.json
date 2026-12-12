@@ -1,0 +1,25 @@
+{
+  "dataset_name": "rnagym_mrna_fitness",
+  "major_version": "v1",
+  "task_description": "Predict protein-coding sequence function (DMS_score) from nucleotide sequence across 37 RNAGym mRNA-coding assays.",
+  "dataset_doi": "https://doi.org/10.1101/2025.06.16.660049",
+  "species": "multi-species",
+  "molecular_level": "RNA",
+  "task_type": "Regression",
+  "task_category": "Protein-Coding Sequence Fitness Prediction",
+  "seq_col": [
+    "sequence"
+  ],
+  "label_col": "DMS_score",
+  "label_categories": null,
+  "splits": [
+    "test"
+  ],
+  "core_set": false,
+  "licence": {
+    "name": "CC BY 4.0",
+    "url": "https://huggingface.co/datasets/Marks-lab/RNAgym",
+    "redistribution": "permitted",
+    "note": "Hugging Face dataset card (Marks-lab/RNAgym) states CC BY 4.0; the RNAGym preprint lists assays under CC BY 4.0 or ACS AuthorChoice. Cite the original assay publications listed in reference_sheet_final.csv."
+  }
+}
